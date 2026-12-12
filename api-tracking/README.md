@@ -4,8 +4,8 @@ Weekly detection of Miro API surface changes, in two independent layers:
 
 | Layer | Source of truth | Script | Catches |
 |-------|-----------------|--------|---------|
-| Spec diff | `spec.json` from [miroapp/api-clients](https://github.com/miroapp/api-clients) | `diff-spec.py` | Documented changes: new/removed endpoints, schema changes, narrowed types |
-| Live probe | The API itself | `live-probe.py` | Undocumented changes: routes the spec has never carried |
+| Spec diff | `spec.json` from [miroapp/api-clients](https://github.com/miroapp/api-clients) | `cmd/spec-diff` | Documented changes: new/removed endpoints, schema changes, narrowed types |
+| Live probe | The API itself | `cmd/live-probe` | Undocumented changes: routes the spec has never carried |
 
 Both run in [`api-tracking.yml`](../.github/workflows/api-tracking.yml) every Monday; either one detecting a change files a GitHub issue.
 
@@ -29,14 +29,14 @@ probe.** A `curl` with a PAT settles it in seconds. Read the status precisely:
 ## The probe watchlist
 
 `probe-watchlist.json` holds every suspected-but-undocumented path with its
-last verified status. `live-probe.py` re-issues each request and exits 1 on
+last verified status. `cmd/live-probe` re-issues each request and exits 1 on
 any deviation — a `400 → 200` flip means a gated route went live, a `404 →`
 anything flip means a hosted-connector-only surface reached public REST.
 
 Run it locally:
 
 ```bash
-MIRO_ACCESS_TOKEN=... python3 api-tracking/live-probe.py api-tracking/probe-watchlist.json
+MIRO_ACCESS_TOKEN=... go run ./cmd/live-probe api-tracking/probe-watchlist.json
 ```
 
 `MIRO_PROBE_BOARD_ID` pins the board used for `{board_id}` paths; without it

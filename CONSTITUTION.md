@@ -179,7 +179,7 @@ Related and equally binding: **absent from the spec is not absent from the API.*
 
 This article is incident-born twice over. On 18-08-2026 the connector unit fixtures encoded an imagined wire shape, so every test passed while every live connector read was broken; the API sends the connected item's id under a different key and types the anchor as a percentage string, not a number. Separately, the spec baseline carries zero comment operations while both comment endpoints answered a plain personal access token when probed on 13-08-2026, which had been true for weeks while a comment-tools issue sat deferred on the spec's word.
 
-Codifies: `CHANGELOG.md` `[Unreleased]`, `api-tracking/README.md` "The rule: absent from spec is NOT absent from API", `api-tracking/probe-watchlist.json`, `api-tracking/live-probe.py`.
+Codifies: `CHANGELOG.md` `[Unreleased]`, `api-tracking/README.md` "The rule: absent from spec is NOT absent from API", `api-tracking/probe-watchlist.json`, `cmd/live-probe`.
 
 **Enforcement: partially mechanical, and conditionally.** `.github/workflows/api-tracking.yml` runs both the spec diff and the live probe every Monday, and files a GitHub issue on any drift. The live-probe layer needs the `MIRO_PROBE_TOKEN` secret and **skips silently when it is absent**, reporting no drift. That skip is deliberate, so a missing secret never files a false issue, and it means a green api-tracking run is not by itself proof the probes ran. Nothing at all enforces the fixture-provenance half of this article; that is review.
 

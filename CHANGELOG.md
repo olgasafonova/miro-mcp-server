@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The weekly API-tracking scripts are now Go** (`cmd/spec-diff`, `cmd/live-probe`), replacing `api-tracking/diff-spec.py` and `live-probe.py`. The spec-diff report is byte-identical to the Python one on six spec pairs, including the real baseline history and the current upstream spec. The live probe now sends its requests in parallel.
+
+### Fixed
+
+- **A network or input error no longer files a false api-tracking issue.** The Python scripts crashed with exit 1 on an unreachable API or an unreadable file, which the workflow read as "changes found". Both commands now exit 2 for those errors; the spec-diff step fails the job, and the live-probe step reports no drift as it already did for a missing token.
+
 ## [1.25.1] - 2026-11-14
 
 ### Fixed

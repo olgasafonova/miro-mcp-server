@@ -1,5 +1,5 @@
 {
-  "comment": "Suspected-but-undocumented Miro API paths, probed live by live-probe.py alongside the weekly spec diff. known_status is the last verified answer; any deviation is the file-an-issue signal. Rationale: the spec baseline (miroapp/api-clients) omits endpoints Miro actually ships — comments answered a plain PAT for weeks while absent from the spec (bead 7rh). Placeholders: {board_id}, {team_id}, {table_id} are resolved by the probe script at run time.",
+  "comment": "Suspected-but-undocumented Miro API paths, probed live by cmd/live-probe alongside the weekly spec diff. known_status is the last verified answer; any deviation is the file-an-issue signal. Rationale: the spec baseline (miroapp/api-clients) omits endpoints Miro actually ships — comments answered a plain PAT for weeks while absent from the spec (bead 7rh). Placeholders: {board_id}, {team_id}, {table_id} are resolved by the probe script at run time.",
   "verified": "2026-08-18",
   "probes": [
     {

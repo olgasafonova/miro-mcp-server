@@ -16,6 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Build api-tracking tools
+        run: go build -o /tmp/bin/ ./cmd/spec-diff ./cmd/live-probe
+
       - name: Download latest Miro OpenAPI spec
         run: |
           # Retry on transient failures (e.g. raw.githubusercontent.com 429 rate limits)
@@ -28,10 +37,14 @@ jobs:
         id: diff
         run: |
           set +e
-          python3 api-tracking/diff-spec.py \
+          /tmp/bin/spec-diff \
             api-tracking/spec-baseline.json \
             /tmp/miro-spec-latest.json > /tmp/diff-report.md
-          echo "has_changes=$?" >> "$GITHUB_OUTPUT"
+          status=$?
+          # Exit 2 is an input error (unreadable or invalid spec): fail the
+          # job rather than report "no spec changes".
+          if [ "$status" -ge 2 ]; then exit "$status"; fi
+          echo "has_changes=$status" >> "$GITHUB_OUTPUT"
 
       # The spec omits endpoints Miro actually ships (see api-tracking/README.md),
       # so a second layer probes the API itself for the watchlisted paths.
@@ -48,7 +61,7 @@ jobs:
             echo "has_drift=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python3 api-tracking/live-probe.py \
+          /tmp/bin/live-probe \
             api-tracking/probe-watchlist.json > /tmp/probe-report.md
           status=$?
           if [ "$status" = "1" ]; then

@@ -1,16 +1,16 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-11-07T17:50:43Z",
-  "deslop_version": "2.3.0",
+  "generated_at": "2026-12-12T21:51:14Z",
+  "deslop_version": "2.5.1",
   "scores": {
-    "file_health": 80.0,
-    "test_coverage": 97.8,
-    "secret_detection": 100.0,
-    "todo_debt": 100.0,
-    "dependency_health": 100.0,
-    "structural_quality": 90.0,
-    "executable_hooks": 100.0,
-    "overall": 95.4
+    "file_health": 100,
+    "test_coverage": 100,
+    "secret_detection": 100,
+    "todo_debt": 100,
+    "dependency_health": 100,
+    "structural_quality": 90,
+    "executable_hooks": 100,
+    "overall": 98.6
   },
   "findings": [
     {
@@ -54,54 +54,6 @@
       "id": "d78e"
     },
     {
-      "detector": "executable_hooks",
-      "severity": "info",
-      "key": "/Users/olgasafonova/Projects/miro-mcp-server/.git/hooks/post-checkout:shadowed",
-      "summary": "post-checkout: shadowed by core.hooksPath",
-      "fingerprint": "sha256:f33632412486534ab0b50c842e31b06654fe5b72c6389d6a385273e91319b5a6",
-      "id": "f336"
-    },
-    {
-      "detector": "executable_hooks",
-      "severity": "info",
-      "key": "/Users/olgasafonova/Projects/miro-mcp-server/.git/hooks/post-merge:shadowed",
-      "summary": "post-merge: shadowed by core.hooksPath",
-      "fingerprint": "sha256:b82fd2114e04118aa3dcacbb72bdde96783ba964477def2e3e50c7f3d3990659",
-      "id": "b82f"
-    },
-    {
-      "detector": "executable_hooks",
-      "severity": "info",
-      "key": "/Users/olgasafonova/Projects/miro-mcp-server/.git/hooks/pre-commit:shadowed",
-      "summary": "pre-commit: shadowed by core.hooksPath",
-      "fingerprint": "sha256:98fa1cb342bd0dd9bb9f23d76952078748bfe3298f0e6a4a8392d9ca358d3f16",
-      "id": "98fa"
-    },
-    {
-      "detector": "executable_hooks",
-      "severity": "info",
-      "key": "/Users/olgasafonova/Projects/miro-mcp-server/.git/hooks/pre-push:shadowed",
-      "summary": "pre-push: shadowed by core.hooksPath",
-      "fingerprint": "sha256:842e363a00e19e21d25ccab9342247111ad529a7afb68a9b8be33adecece49c4",
-      "id": "842e"
-    },
-    {
-      "detector": "executable_hooks",
-      "severity": "info",
-      "key": "/Users/olgasafonova/Projects/miro-mcp-server/.git/hooks/prepare-commit-msg:shadowed",
-      "summary": "prepare-commit-msg: shadowed by core.hooksPath",
-      "fingerprint": "sha256:68bc03f3aa7708858368d0a99f84742377bce1609c227374330d483ee9e31090",
-      "id": "68bc"
-    },
-    {
-      "detector": "file_health",
-      "severity": "critical",
-      "key": "tools/definitions.go",
-      "summary": "tools/definitions.go (1,896 LOC)",
-      "fingerprint": "sha256:fe0f78d36fbd90ef445ad3f151f0262cb9cf3df9a2ba2c0879f176c1974257da",
-      "id": "fe0f"
-    },
-    {
       "detector": "file_health",
       "severity": "high",
       "key": "miro/client_boards_test.go",
@@ -112,18 +64,18 @@
     {
       "detector": "file_health",
       "severity": "warning",
-      "key": "api-tracking/diff-spec.py",
-      "summary": "api-tracking/diff-spec.py (526 LOC)",
-      "fingerprint": "sha256:67d30db6d1bc4d74578b7e245c7ac7c7c2395fbc852fc6de10e23a3e96f861fd",
-      "id": "67d3"
-    },
-    {
-      "detector": "file_health",
-      "severity": "warning",
       "key": "flat_dir:miro",
       "summary": "miro/ has 87 non-test source files",
       "fingerprint": "sha256:347d8b8000b30dfce1460f550135d012c2f531a1e4b159431693ef31ca4201c6",
       "id": "347d"
+    },
+    {
+      "detector": "file_health",
+      "severity": "warning",
+      "key": "flat_dir:tools",
+      "summary": "tools/ has 18 non-test source files",
+      "fingerprint": "sha256:2ba7282e7adc7423c12a5e5b402238bd19195fae12094ca044d86a1073b703b4",
+      "id": "2ba7"
     },
     {
       "detector": "file_health",
@@ -137,9 +89,9 @@
       "detector": "file_health",
       "severity": "warning",
       "key": "miro/appcards_test.go",
-      "summary": "miro/appcards_test.go (560 LOC)",
-      "fingerprint": "sha256:784fa1cdeaf20e5d16f72d8dace7ec61146a7fdc6f101d804cb238058bdc8148",
-      "id": "784f"
+      "summary": "miro/appcards_test.go (631 LOC)",
+      "fingerprint": "sha256:9c69d79576c7ceb2b43f7add3ef692bc9d701886c9434b4a55364b3178a4a50c",
+      "id": "9c69"
     },
     {
       "detector": "file_health",
@@ -216,10 +168,18 @@
     {
       "detector": "file_health",
       "severity": "warning",
+      "key": "tools/definitions_items.go",
+      "summary": "tools/definitions_items.go (504 LOC; data file, zero functions, score-exempt)",
+      "fingerprint": "sha256:2804b1d3ee3f2b7e529097434680fd5474f2095524927faa316ebf3bfb089668",
+      "id": "2804"
+    },
+    {
+      "detector": "file_health",
+      "severity": "warning",
       "key": "tools/handlers_test.go",
-      "summary": "tools/handlers_test.go (678 LOC)",
-      "fingerprint": "sha256:bcfc5aedbc0d5e0770188de167f43c1d7bbdf95aae386e85eb1ac50e03052c90",
-      "id": "bcfc"
+      "summary": "tools/handlers_test.go (751 LOC)",
+      "fingerprint": "sha256:d27474d13275fee99d1e0dd4a9c3b2816d66032761e4500163eadd5c74d83958",
+      "id": "d274"
     },
     {
       "detector": "structural_quality",
@@ -228,22 +188,6 @@
       "summary": "miro/ has 87 non-test source files",
       "fingerprint": "sha256:18ef6f4b2599e31e34443800b4839013fb2e751e12f551b8af88a3603a0e9c33",
       "id": "18ef"
-    },
-    {
-      "detector": "test_coverage",
-      "severity": "warning",
-      "key": "api-tracking/diff-spec.py",
-      "summary": "api-tracking/diff-spec.py: no test file (name-match; no python coverage run)",
-      "fingerprint": "sha256:f7c5d7e9b5b17d2a7ea58c0b043d4868eb1029ba8c4de887c716234f0ba9fac8",
-      "id": "f7c5"
-    },
-    {
-      "detector": "test_coverage",
-      "severity": "warning",
-      "key": "api-tracking/live-probe.py",
-      "summary": "api-tracking/live-probe.py: no test file (name-match; no python coverage run)",
-      "fingerprint": "sha256:d0bb80891bcf0dc1372ce1ce09d513e8504c32a99be18da620c0ab59f8b6aba0",
-      "id": "d0bb"
     }
   ]
 }

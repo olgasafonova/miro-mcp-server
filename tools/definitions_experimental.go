@@ -16,8 +16,9 @@ LAYOUT: Multiple children of the same parent stack at the same default position 
 PARAMETERS:
 - node_view: Currently only "text" is reliably supported. Other values may return 400.
 - x, y: Required for root nodes. Optional for children, but recommended when creating multiple siblings to override the API's default placement.
+- direction: "left" (or "start") or "right" (or "end"): the side of the root a branch grows on; in a vertical map start is top and end is bottom. Needs parent_id; rejected for a root. Set it on direct children of the root: deeper nodes follow their branch's side, and Miro may ignore a value that differs. Miro documents the field on reads only and has no update endpoint for mind map nodes, so the side cannot be changed later: check the returned direction and any WARNING in the message.
 
-RETURNS: Node ID, parent node ID, and view link.
+RETURNS: Node ID, parent node ID, direction Miro reports (start or end), and view link.
 
 FAILS WHEN: parent_id references a non-existent node on the board. board_id not found.`,
 	},
@@ -31,7 +32,7 @@ FAILS WHEN: parent_id references a non-existent node on the board. board_id not 
 
 USE WHEN: "mindmap node details", "what's in this node", "show node content"
 
-RETURNS: Node ID, content, parent/child IDs, position, and root flag.`,
+RETURNS: Node ID, content, parent/child IDs, direction (start = left/top of the root, end = right/bottom), position, and root flag.`,
 	},
 	{
 		Name:     "miro_list_mindmap_nodes",
@@ -41,7 +42,7 @@ RETURNS: Node ID, content, parent/child IDs, position, and root flag.`,
 		ReadOnly: true,
 		Description: `List all mindmap nodes on a board. Returns flat list; use parent_id to reconstruct hierarchy. Uses v2-experimental API.
 
-RETURNS: Array of nodes with IDs, content, and parent IDs. Use parent_id to reconstruct hierarchy.`,
+RETURNS: Array of nodes with IDs, content, direction (start or end), and parent IDs. Use parent_id to reconstruct hierarchy.`,
 	},
 	{
 		Name:        "miro_delete_mindmap_node",

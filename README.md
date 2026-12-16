@@ -86,7 +86,7 @@ claude mcp add miro -e MIRO_ACCESS_TOKEN=your-token -- miro-mcp-server
 | **Docs** | Create and manage Markdown documents on boards |
 | **Upload** | Upload and replace local image and document files on boards |
 | **Tables** | Discover and inspect tables on boards |
-| **Mindmaps** | Create mindmap nodes with parent-child relationships |
+| **Mindmaps** | Create mindmap nodes with parent-child relationships, and pick the side of the root each branch grows on |
 | **Code Widgets** | Syntax-highlighted code snippets on boards (v2-experimental) |
 | **Bulk Ops** | Create multiple items at once, sticky grids |
 | **Tags** | Create, attach, update, and organize with tags |
@@ -230,7 +230,7 @@ See [CONFIG.md](CONFIG.md) for the full env-var reference.
 | `miro_create_embed` | Embed YouTube, Figma, etc. |
 | `miro_create_connector` | Connect two items with arrow |
 | `miro_create_group` | Group items together |
-| `miro_create_mindmap_node` | Create mindmap node |
+| `miro_create_mindmap_node` | Create mindmap node (optional branch side: left or right) |
 | `miro_bulk_create` | Create multiple items at once |
 
 </details>

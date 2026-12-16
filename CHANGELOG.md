@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Mind map branch side.** `miro_create_mindmap_node` takes `direction`: `left` or `start` puts a direct child of the root on the left (top in a vertical map), `right` or `end` on the right (bottom). Create, get and list return the `direction` Miro reports. Miro's spec lists the field on reads only and has no update endpoint for mind map nodes, so a create whose side Miro did not apply says so in its message, and the side cannot be changed afterwards. Thanks to @jmcdn2, who built this in a fork.
+
 ### Changed
 
 - **The weekly API-tracking scripts are now Go** (`cmd/spec-diff`, `cmd/live-probe`), replacing `api-tracking/diff-spec.py` and `live-probe.py`. The spec-diff report is byte-identical to the Python one on six spec pairs, including the real baseline history and the current upstream spec. The live probe now sends its requests in parallel.

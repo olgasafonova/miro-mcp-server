@@ -33,14 +33,23 @@ func summarizeConnectors(data []Connector) []ConnectorSummary {
 	connectors := make([]ConnectorSummary, len(data))
 	for i, c := range data {
 		connectors[i] = ConnectorSummary{
-			ID:          c.ID,
-			StartItemID: c.StartItem.ItemID,
-			EndItemID:   c.EndItem.ItemID,
-			Style:       c.Shape,
-			Caption:     extractCaption(c.Captions),
+			ID:               c.ID,
+			StartItemID:      c.StartItem.ItemID,
+			EndItemID:        c.EndItem.ItemID,
+			Style:            c.Shape,
+			Caption:          extractCaption(c.Captions),
+			ConnectorAnchors: connectorAnchors(c),
 		}
 	}
 	return connectors
+}
+
+// connectorAnchors copies the attach points Miro reports for each end.
+func connectorAnchors(c Connector) ConnectorAnchors {
+	return ConnectorAnchors{
+		StartPosition: c.StartItem.Position,
+		EndPosition:   c.EndItem.Position,
+	}
 }
 
 // ListConnectors returns a list of connectors on a board.
@@ -116,15 +125,16 @@ func (c *Client) GetConnector(ctx context.Context, args GetConnectorArgs) (GetCo
 // including optional style details and formatted timestamps.
 func connectorDetails(connector Connector) GetConnectorResult {
 	result := GetConnectorResult{
-		ID:          connector.ID,
-		StartItemID: connector.StartItem.ItemID,
-		EndItemID:   connector.EndItem.ItemID,
-		Style:       connector.Shape,
-		Caption:     extractCaption(connector.Captions),
-		StartCap:    connector.Style.StartStrokeCap,
-		EndCap:      connector.Style.EndStrokeCap,
-		Color:       connector.Style.Color,
-		Message:     "Retrieved connector details",
+		ID:               connector.ID,
+		StartItemID:      connector.StartItem.ItemID,
+		EndItemID:        connector.EndItem.ItemID,
+		Style:            connector.Shape,
+		Caption:          extractCaption(connector.Captions),
+		StartCap:         connector.Style.StartStrokeCap,
+		EndCap:           connector.Style.EndStrokeCap,
+		Color:            connector.Style.Color,
+		ConnectorAnchors: connectorAnchors(connector),
+		Message:          "Retrieved connector details",
 	}
 	result.CreatedAt = formatTimestamp(connector.CreatedAt)
 	result.ModifiedAt = formatTimestamp(connector.ModifiedAt)
@@ -140,21 +150,17 @@ func formatTimestamp(t time.Time) string {
 }
 
 // buildCreateConnectorBody assembles the request body for a connector
-// create call, applying the default shape and end cap.
-func buildCreateConnectorBody(args CreateConnectorArgs) map[string]interface{} {
+// create call, applying the default shape and end cap and validating the
+// optional anchor of each end.
+func buildCreateConnectorBody(args CreateConnectorArgs) (map[string]interface{}, error) {
 	style := args.Style
 	if style == "" {
 		style = "elbowed"
 	}
 
-	reqBody := map[string]interface{}{
-		"startItem": map[string]interface{}{
-			"id": args.StartItemID,
-		},
-		"endItem": map[string]interface{}{
-			"id": args.EndItemID,
-		},
-		"shape": style,
+	reqBody := map[string]interface{}{"shape": style}
+	if err := applyConnectorEnds(reqBody, createConnectorEnds(args)...); err != nil {
+		return nil, err
 	}
 
 	connectorStyle := make(map[string]interface{})
@@ -173,7 +179,7 @@ func buildCreateConnectorBody(args CreateConnectorArgs) map[string]interface{} {
 			{"content": args.Caption},
 		}
 	}
-	return reqBody
+	return reqBody, nil
 }
 
 // CreateConnector creates a connector between two items.
@@ -185,7 +191,10 @@ func (c *Client) CreateConnector(ctx context.Context, args CreateConnectorArgs) 
 		return CreateConnectorResult{}, fmt.Errorf("start_item_id and end_item_id are required")
 	}
 
-	reqBody := buildCreateConnectorBody(args)
+	reqBody, err := buildCreateConnectorBody(args)
+	if err != nil {
+		return CreateConnectorResult{}, err
+	}
 	respBody, err := c.request(ctx, http.MethodPost, "/boards/"+args.BoardID+"/connectors", reqBody)
 	if err != nil {
 		return CreateConnectorResult{}, err
@@ -226,6 +235,9 @@ func buildUpdateConnectorBody(args UpdateConnectorArgs) (map[string]interface{},
 		reqBody["captions"] = []map[string]interface{}{
 			{"content": args.Caption},
 		}
+	}
+	if err := applyConnectorEnds(reqBody, updateConnectorEnds(args)...); err != nil {
+		return nil, err
 	}
 	return reqBody, nil
 }

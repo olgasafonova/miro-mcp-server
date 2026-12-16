@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 // =============================================================================
@@ -29,7 +30,49 @@ func validateCreateMindmapNodeArgs(args CreateMindmapNodeArgs) error {
 	if args.Content == "" {
 		return fmt.Errorf("content is required")
 	}
+	if _, err := normalizeMindmapDirection(args); err != nil {
+		return err
+	}
 	return ValidateContent(args.Content)
+}
+
+// mindmapDirections maps each accepted direction value to the one Miro uses.
+// left and right are the horizontal-layout names for start and end.
+var mindmapDirections = map[string]string{
+	"start": "start",
+	"left":  "start",
+	"end":   "end",
+	"right": "end",
+}
+
+// normalizeMindmapDirection returns the Miro direction (start or end) for the
+// requested side, or "" when none was requested. A root has no side, so a
+// direction needs a parent.
+func normalizeMindmapDirection(args CreateMindmapNodeArgs) (string, error) {
+	if args.Direction == "" {
+		return "", nil
+	}
+	direction, ok := mindmapDirections[strings.ToLower(args.Direction)]
+	if !ok {
+		return "", fmt.Errorf("invalid direction %q: use left/start or right/end", args.Direction)
+	}
+	if args.ParentID == "" {
+		return "", fmt.Errorf("direction requires parent_id: a root node has no side")
+	}
+	return direction, nil
+}
+
+// mindmapDirectionMessage tells the caller when Miro did not apply the
+// requested side. Miro documents direction on reads only, so a create may
+// silently ignore it.
+func mindmapDirectionMessage(requested, reported string) string {
+	if requested == "" || requested == reported {
+		return ""
+	}
+	if reported == "" {
+		reported = "none"
+	}
+	return fmt.Sprintf(". WARNING: requested direction '%s' but Miro reported '%s'", requested, reported)
 }
 
 // buildCreateMindmapNodeBody assembles the request body with the nested
@@ -47,11 +90,12 @@ func buildCreateMindmapNodeBody(args CreateMindmapNodeArgs) map[string]interface
 		nodeView["type"] = args.NodeView
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
-			"nodeView": nodeView,
-		},
+	data := map[string]interface{}{"nodeView": nodeView}
+	// Validation has already run, so the error is always nil here.
+	if direction, _ := normalizeMindmapDirection(args); direction != "" {
+		data["direction"] = direction
 	}
+	reqBody := map[string]interface{}{"data": data}
 
 	// Parent is sent for child nodes; root nodes have no parent.
 	if args.ParentID != "" {
@@ -86,21 +130,7 @@ func (c *Client) CreateMindmapNode(ctx context.Context, args CreateMindmapNodeAr
 		return CreateMindmapNodeResult{}, err
 	}
 
-	var node struct {
-		ID   string `json:"id"`
-		Data struct {
-			IsRoot   bool `json:"isRoot"`
-			NodeView struct {
-				Type string `json:"type"`
-				Data struct {
-					Content string `json:"content"`
-				} `json:"data"`
-			} `json:"nodeView"`
-		} `json:"data"`
-		Parent *struct {
-			ID string `json:"id"`
-		} `json:"parent"`
-	}
+	var node mindmapNodeResponse
 	if err := json.Unmarshal(respBody, &node); err != nil {
 		return CreateMindmapNodeResult{}, fmt.Errorf("failed to parse response: %w", err)
 	}
@@ -111,11 +141,14 @@ func (c *Client) CreateMindmapNode(ctx context.Context, args CreateMindmapNodeAr
 		content = args.Content // fallback to input if response content is empty
 	}
 
+	requested, _ := normalizeMindmapDirection(args)
 	result := CreateMindmapNodeResult{
-		ID:      node.ID,
-		ItemURL: BuildItemURL(args.BoardID, node.ID),
-		Content: content,
-		Message: fmt.Sprintf("Created mindmap node '%s'", truncateMindmap(args.Content, 30)),
+		ID:        node.ID,
+		ItemURL:   BuildItemURL(args.BoardID, node.ID),
+		Content:   content,
+		Direction: node.Data.Direction,
+		Message: fmt.Sprintf("Created mindmap node '%s'", truncateMindmap(args.Content, 30)) +
+			mindmapDirectionMessage(requested, node.Data.Direction),
 	}
 	if node.Parent != nil {
 		result.ParentID = node.Parent.ID
@@ -164,8 +197,9 @@ type mindmapNodeResponse struct {
 		Y float64 `json:"y"`
 	} `json:"position"`
 	Data struct {
-		IsRoot   bool `json:"isRoot"`
-		NodeView struct {
+		IsRoot    bool   `json:"isRoot"`
+		Direction string `json:"direction"`
+		NodeView  struct {
 			Type string `json:"type"`
 			Data struct {
 				Content string `json:"content"`
@@ -189,6 +223,7 @@ func mindmapNodeDetails(node mindmapNodeResponse) GetMindmapNodeResult {
 		Content:    node.Data.NodeView.Data.Content,
 		NodeView:   node.Data.NodeView.Type,
 		IsRoot:     node.Data.IsRoot,
+		Direction:  node.Data.Direction,
 		CreatedAt:  node.CreatedAt,
 		ModifiedAt: node.ModifiedAt,
 		Message:    fmt.Sprintf("Retrieved mindmap node '%s'", truncateMindmap(node.Data.NodeView.Data.Content, 30)),
@@ -261,9 +296,10 @@ func parseMindmapNodeSummaries(entries []json.RawMessage) []MindmapNodeSummary {
 		}
 
 		summary := MindmapNodeSummary{
-			ID:      node.ID,
-			Content: node.Data.NodeView.Data.Content,
-			IsRoot:  node.Data.IsRoot,
+			ID:        node.ID,
+			Content:   node.Data.NodeView.Data.Content,
+			IsRoot:    node.Data.IsRoot,
+			Direction: node.Data.Direction,
 		}
 		if node.Parent != nil {
 			summary.ParentID = node.Parent.ID

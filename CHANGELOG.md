@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`miro_search_board` finds text in card and app card descriptions.** Cards keep their body text in `data.description`, which search never read, so a word that appeared only there came back as "No items found". Search now matches the description too; a match's `content` is still the card title (or the description for an untitled card), and its `snippet` comes from the field that matched. Card titles were already searched. Thanks to David Laing (@mrdavidlaing), who fixed this in a fork.
+
 - **A network or input error no longer files a false api-tracking issue.** The Python scripts crashed with exit 1 on an unreachable API or an unreadable file, which the workflow read as "changes found". Both commands now exit 2 for those errors; the spec-diff step fails the job, and the live-probe step reports no drift as it already did for a missing token.
 
 ## [1.25.1] - 2026-11-14

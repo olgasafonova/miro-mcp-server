@@ -27,21 +27,42 @@ type boardSearch struct {
 	queryLower string
 }
 
-// match returns a populated ItemMatch when the item's content contains the
-// query, or nil otherwise. ItemSummary.Content already folds in data.title for
-// the item types that carry a title instead of content.
+// match returns a populated ItemMatch when the item's content or description
+// contains the query, or nil otherwise. ItemSummary.Content already folds in
+// data.title for the item types that carry a title instead of content (cards,
+// app cards, frames); data.description holds a card's body text.
+//
+// The match's Content is the item's content or title, falling back to the
+// description for an untitled card, so the result still names the item. The
+// snippet comes from whichever field matched.
 func (s boardSearch) match(item ItemSummary) *ItemMatch {
-	if item.Content == "" || !strings.Contains(strings.ToLower(item.Content), s.queryLower) {
+	matched := s.matchedText(item)
+	if matched == "" {
 		return nil
+	}
+	content := item.Content
+	if content == "" {
+		content = item.description
 	}
 	return &ItemMatch{
 		ID:      item.ID,
 		Type:    item.Type,
-		Content: item.Content,
-		Snippet: createSnippet(item.Content, s.query, 50),
+		Content: content,
+		Snippet: createSnippet(matched, s.query, 50),
 		X:       item.X,
 		Y:       item.Y,
 	}
+}
+
+// matchedText returns the first searchable field of item that contains the
+// query, or "" when none does.
+func (s boardSearch) matchedText(item ItemSummary) string {
+	for _, text := range []string{item.Content, item.description} {
+		if text != "" && strings.Contains(strings.ToLower(text), s.queryLower) {
+			return text
+		}
+	}
+	return ""
 }
 
 // searchStop records why the scan loop ended. It is what lets a caller tell an

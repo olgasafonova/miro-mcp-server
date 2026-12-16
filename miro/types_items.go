@@ -24,6 +24,11 @@ type ItemSummary struct {
 	ModifiedAt string         `json:"modified_at,omitempty"`
 	CreatedBy  *UserInfo      `json:"created_by,omitempty"`
 	ModifiedBy *UserInfo      `json:"modified_by,omitempty"`
+
+	// description is data.description, which cards and app cards use for
+	// their body text. SearchBoard matches against it; it is unexported so
+	// list responses do not grow.
+	description string
 }
 
 // ItemStyleInfo contains style information for items (used in full mode).
@@ -402,8 +407,8 @@ type DeleteItemResult struct {
 // SearchBoardArgs contains parameters for searching items on a board.
 type SearchBoardArgs struct {
 	BoardID string `json:"board_id" jsonschema:"Board ID to search"`
-	Query   string `json:"query" jsonschema:"Text to search for in item content"`
-	Type    string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame"`
+	Query   string `json:"query" jsonschema:"Text to search for in item content, title (cards, app cards, frames) and description (cards, app cards)"`
+	Type    string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card"`
 	Limit   int    `json:"limit,omitempty" jsonschema:"Max matches to return (default 20, max 50). This caps results only: the search pages the whole board regardless, up to a 1000-item scan cap. Check 'truncated' to see whether the board was fully scanned"`
 }
 

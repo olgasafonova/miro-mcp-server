@@ -228,7 +228,7 @@ See [CONFIG.md](CONFIG.md) for the full env-var reference.
 | `miro_create_doc` | Create Markdown document |
 | `miro_create_document` | Add document from URL |
 | `miro_create_embed` | Embed YouTube, Figma, etc. |
-| `miro_create_connector` | Connect two items with arrow |
+| `miro_create_connector` | Connect two items with arrow; optionally pick the side or exact point each end attaches to |
 | `miro_create_group` | Group items together |
 | `miro_create_mindmap_node` | Create mindmap node (optional branch side: left or right) |
 | `miro_bulk_create` | Create multiple items at once |
@@ -363,7 +363,7 @@ See [CONFIG.md](CONFIG.md) for the full env-var reference.
 |------|-------------|
 | `miro_list_connectors` | List all connectors |
 | `miro_get_connector` | Get connector details |
-| `miro_update_connector` | Update connector style/caption |
+| `miro_update_connector` | Update connector style, caption, color or attach points |
 | `miro_delete_connector` | Delete a connector |
 
 </details>

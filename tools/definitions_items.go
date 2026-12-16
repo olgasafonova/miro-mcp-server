@@ -67,7 +67,9 @@ RETURNS: Item ID, content, and view link.`,
 		Category: "create",
 		Description: `Create a connector line between two items. Styles: straight, elbowed (default), curved. Caps: none, arrow, stealth, diamond, filled_diamond, oval, filled_oval, triangle, filled_triangle.
 
-USE WHEN: "connect these items", "draw a line from A to B", "link items together", "add an arrow"
+ANCHORS (optional, each end on its own): by default Miro picks where each end attaches. To choose, set start_snap_to / end_snap_to to a side (auto, top, right, bottom, left), or start_position / end_position to an exact point as percentages, e.g. {"x":"50%","y":"0%"} for top centre (x=0% y=0% is the top-left corner, 100% 100% the bottom-right). Per end use a side or a position, never both. Example: a left-to-right flow uses start_snap_to=right and end_snap_to=left.
+
+USE WHEN: "connect these items", "draw a line from A to B", "link items together", "add an arrow", "connect the bottom of A to the top of B"
 
 RETURNS: Connector ID and view link.
 

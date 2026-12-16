@@ -162,9 +162,11 @@ RETURNS: Confirmation with deleted item ID.`,
 		Category:    "update",
 		Idempotent:  true,
 		Destructive: true,
-		Description: `Update a connector's style (straight/elbowed/curved), caps, caption, or color.
+		Description: `Update a connector's style (straight/elbowed/curved), caps, caption, color, or where its ends attach.
 
-USE WHEN: "change connector style", "update arrow caption", "restyle this line"
+ANCHORS: start_snap_to / end_snap_to move an end to a side (auto, top, right, bottom, left); start_position / end_position move it to an exact point as percentages, e.g. {"x":"100%","y":"50%"} for right centre. Per end use a side or a position, never both. An end you leave out keeps its attach point and its item.
+
+USE WHEN: "change connector style", "update arrow caption", "restyle this line", "attach this arrow to the top of the box"
 
 RETURNS: Confirmation with connector ID.
 
@@ -197,7 +199,7 @@ VOICE-FRIENDLY: "Connector deleted successfully"`,
 
 USE WHEN: "show all connectors", "list arrows on board", "what's connected"
 
-RETURNS: Array of connectors with IDs, start/end item IDs, style, and captions. Paginated via cursor.
+RETURNS: Array of connectors with IDs, start/end item IDs, style, captions, and attach points (start_position/end_position as percentages) when Miro reports them. Paginated via cursor.
 
 VOICE-FRIENDLY: "Found 12 connectors on the board"`,
 	},
@@ -211,7 +213,7 @@ VOICE-FRIENDLY: "Found 12 connectors on the board"`,
 
 USE WHEN: "connector details", "what does this connector link", "show this arrow"
 
-RETURNS: Connector ID, start/end item IDs, style, caps, caption, color, and timestamps.
+RETURNS: Connector ID, start/end item IDs, style, caps, caption, color, attach points (start_position/end_position as percentages), and timestamps.
 
 VOICE-FRIENDLY: "This connector links Item A to Item B with a curved arrow"`,
 	},

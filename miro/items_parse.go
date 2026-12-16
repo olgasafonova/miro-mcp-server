@@ -41,9 +41,10 @@ type rawItemSummary struct {
 	Position *rawItemPosition `json:"position"`
 	ParentID string           `json:"parentId"`
 	Data     struct {
-		Content string `json:"content"`
-		Title   string `json:"title"`
-		Shape   string `json:"shape"`
+		Content     string `json:"content"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		Shape       string `json:"shape"`
 	} `json:"data"`
 	Geometry   *rawItemGeometry `json:"geometry"`
 	Style      *rawItemStyle    `json:"style"`
@@ -79,6 +80,9 @@ func minimalItemSummary(base rawItemSummary) ItemSummary {
 		Type:     base.Type,
 		Content:  content,
 		ParentID: base.ParentID,
+		// Cards and app cards keep their body text in data.description.
+		// It is kept for search only, so list responses stay the same size.
+		description: base.Data.Description,
 	}
 	if base.Position != nil {
 		item.X = base.Position.X

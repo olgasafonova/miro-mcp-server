@@ -247,7 +247,7 @@ VOICE-FRIENDLY: "That sticky says 'Review Q4 goals' and was created by John yest
 		Title:    "Search Board Content",
 		Category: "read",
 		ReadOnly: true,
-		Description: `Search for items containing specific text on a board (case-insensitive). For listing without search, use miro_list_items.
+		Description: `Search for items containing specific text on a board (case-insensitive). Matches item content, plus title and description for cards and app cards. For listing without search, use miro_list_items.
 
 USE WHEN: "find items about X", "search for budget", "which stickies mention deadline"
 

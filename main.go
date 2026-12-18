@@ -81,6 +81,8 @@ func main() {
 	defer auditLogger.Close()
 
 	server := createMCPServer(rt.logger)
+	closeAnalytics := setupAnalytics(server, rt.logger)
+	defer closeAnalytics()
 	dpLogger, normalizers := initDesirePath(rt.logger)
 	shareAllowlist := loadShareAllowlist(user, rt.logger)
 

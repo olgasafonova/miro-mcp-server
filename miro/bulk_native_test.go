@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // bulkProbe records every request the client made, so a test can assert both
@@ -301,5 +302,88 @@ func TestNativeBulkRejectedBatch(t *testing.T) {
 	}
 	if nativeBulkRejectedBatch(nil) {
 		t.Error("nativeBulkRejectedBatch(nil) = true, want false")
+	}
+}
+
+// TestBulkCreate_RetriesEdgeRejected403 covers the outer retry: a bare 403
+// with no Miro error envelope is the edge refusing the call unprocessed, so
+// BulkCreate repeats the whole batch after a delay instead of failing it.
+func TestBulkCreate_RetriesEdgeRejected403(t *testing.T) {
+	origDelay := edgeRetryDelay
+	edgeRetryDelay = 10 * time.Millisecond
+	defer func() { edgeRetryDelay = origDelay }()
+
+	var mu sync.Mutex
+	bulkCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/items/bulk") {
+			t.Errorf("unexpected path %q", r.URL.Path)
+		}
+		mu.Lock()
+		bulkCalls++
+		n := bulkCalls
+		mu.Unlock()
+		if n == 1 {
+			// The edge form: non-JSON body, no envelope. The in-request
+			// retry loop retries it too, so several attempts hit this.
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("<html>blocked</html>"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(bulkCreatedResponse("i1", "i2", "i3"))
+	}))
+	defer server.Close()
+
+	client := newTestClientWithServer(server.URL)
+	result, err := client.BulkCreate(context.Background(), BulkCreateArgs{
+		BoardID: "board123",
+		Items:   threeStickies(),
+	})
+	if err != nil {
+		t.Fatalf("BulkCreate: %v", err)
+	}
+	if result.Created != 3 || len(result.Errors) != 0 {
+		t.Fatalf("Created=%d Errors=%v, want 3 created and no errors", result.Created, result.Errors)
+	}
+}
+
+// TestBulkCreate_Enveloped403DoesNotRetry pins the boundary: a 403 that
+// carries a Miro error envelope is a real permission failure and gets no
+// second life.
+func TestBulkCreate_Enveloped403DoesNotRetry(t *testing.T) {
+	origDelay := edgeRetryDelay
+	edgeRetryDelay = 10 * time.Millisecond
+	defer func() { edgeRetryDelay = origDelay }()
+
+	var mu sync.Mutex
+	bulkCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		bulkCalls++
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"code":"forbiddenAccess","message":"no access to board"}`))
+	}))
+	defer server.Close()
+
+	client := newTestClientWithServer(server.URL)
+	result, err := client.BulkCreate(context.Background(), BulkCreateArgs{
+		BoardID: "board123",
+		Items:   threeStickies(),
+	})
+	if err != nil {
+		t.Fatalf("BulkCreate returned transport error: %v", err)
+	}
+	mu.Lock()
+	calls := bulkCalls
+	mu.Unlock()
+	if calls != 1 {
+		t.Errorf("made %d bulk calls, want 1 (no retry on enveloped 403)", calls)
+	}
+	if result.Created != 0 || len(result.Errors) == 0 {
+		t.Errorf("Created=%d Errors=%v, want 0 created with errors reported", result.Created, result.Errors)
 	}
 }

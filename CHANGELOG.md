@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Bulk create survives an empty 403.** Miro sometimes refuses a request with a 403 that has no error details when many arrive quickly. The client now retries those, and `miro_bulk_create` repeats the whole batch up to twice, 5 seconds apart. A 403 with Miro's own error details is a real permission failure and is still reported at once.
 - **`miro_search_board` finds text in card and app card descriptions.** Cards keep their body text in `data.description`, which search never read, so a word that appeared only there came back as "No items found". Search now matches the description too; a match's `content` is still the card title (or the description for an untitled card), and its `snippet` comes from the field that matched. Card titles were already searched. Thanks to David Laing (@mrdavidlaing), who fixed this in a fork.
 
 - **A network or input error no longer files a false api-tracking issue.** The Python scripts crashed with exit 1 on an unreachable API or an unreadable file, which the workflow read as "changes found". Both commands now exit 2 for those errors; the spec-diff step fails the job, and the live-probe step reports no drift as it already did for a missing token.

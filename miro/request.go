@@ -226,7 +226,8 @@ func (c *Client) tryOnce(ctx context.Context, st requestState) (respBody []byte,
 		return respBody, resp.StatusCode, false, nil
 	}
 	if resp.StatusCode >= 400 {
-		return nil, resp.StatusCode, isRetriableError(resp.StatusCode, nil), err
+		retriable := isRetriableError(resp.StatusCode, nil) || isEdgeRejected403(err)
+		return nil, resp.StatusCode, retriable, err
 	}
 	return nil, resp.StatusCode, false, err
 }

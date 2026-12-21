@@ -543,3 +543,43 @@ func TestPredefinedErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestIsEdgeRejected403(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{
+			name: "bare 403 with no envelope is the edge form",
+			err:  &APIError{StatusCode: http.StatusForbidden, Message: http.StatusText(http.StatusForbidden)},
+			want: true,
+		},
+		{
+			name: "403 with a Miro error code is a real permission failure",
+			err:  &APIError{StatusCode: http.StatusForbidden, Code: "forbiddenAccess", Message: "Forbidden"},
+			want: false,
+		},
+		{
+			name: "403 with a decoded message is a real permission failure",
+			err:  &APIError{StatusCode: http.StatusForbidden, Message: "Team plan does not allow this"},
+			want: false,
+		},
+		{
+			name: "bare 401 is not covered",
+			err:  &APIError{StatusCode: http.StatusUnauthorized, Message: http.StatusText(http.StatusUnauthorized)},
+			want: false,
+		},
+		{
+			name: "non-APIError is not covered",
+			err:  errors.New("Forbidden"),
+			want: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			checkErrorsField(t, "isEdgeRejected403", isEdgeRejected403(tt.err), tt.want)
+		})
+	}
+}

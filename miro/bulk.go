@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 )
 
 // =============================================================================
@@ -368,6 +369,23 @@ func (c *Client) BulkCreate(ctx context.Context, args BulkCreateArgs) (BulkCreat
 	}
 
 	ids, err := c.createItemsNative(ctx, args.BoardID, args.Items)
+
+	// A bare 403 (no Miro error envelope) is the edge's burst protection
+	// refusing the call before it was processed, so nothing was created and
+	// repeating the whole batch is safe. The per-request retry loop already
+	// waited ~7s; under a rapid batch sequence that window is sometimes still
+	// inside the burst, so give the batch a second life on a longer clock.
+	// Observed 27-08-2026: 8 back-to-back bulk batches reliably lost one to
+	// this, and a 13s in-request retry run on the neighbouring batch succeeded.
+	for attempt := 0; attempt < edgeRetryAttempts && isEdgeRejected403(err); attempt++ {
+		select {
+		case <-time.After(edgeRetryDelay):
+		case <-ctx.Done():
+			return allItemsFailed(args.Items, err), nil
+		}
+		ids, err = c.createItemsNative(ctx, args.BoardID, args.Items)
+	}
+
 	switch {
 	case err == nil:
 		c.cache.InvalidatePrefix("items:" + args.BoardID)

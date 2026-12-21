@@ -49,6 +49,27 @@ func isRetriableError(statusCode int, err error) bool {
 	return isRetriableNetworkError(err)
 }
 
+// Edge-403 outer retry tuning for BulkCreate. Vars rather than consts so
+// tests can shorten the clock.
+var (
+	edgeRetryAttempts = 2
+	edgeRetryDelay    = 5 * time.Second
+)
+
+// isEdgeRejected403 reports whether err is a 403 that carries no Miro error
+// envelope. Miro's own permission failures arrive as JSON that fillFromBody
+// decodes into Code/Message; the bare form (Message left at the StatusText
+// fallback) comes from burst protection in front of the API and is transient.
+// Observed 27-08-2026: one bare 403 on a bulk create, with identical calls
+// succeeding one second before and after under the same token.
+func isEdgeRejected403(err error) bool {
+	apiErr, ok := asAPIError(err)
+	return ok &&
+		apiErr.StatusCode == http.StatusForbidden &&
+		apiErr.Code == "" &&
+		apiErr.Message == http.StatusText(http.StatusForbidden)
+}
+
 // contains is a simple string contains helper.
 func contains(s, substr string) bool {
 	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsAt(s, substr))

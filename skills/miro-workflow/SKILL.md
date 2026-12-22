@@ -38,7 +38,7 @@ allowed-tools:
 
 # Miro Workflow Skill
 
-Compose Miro boards from natural-language requests using the `miro-mcp-server` tools. The MCP exposes 91 atomic tools; this skill is the map.
+Compose Miro boards from natural-language requests using the `miro-mcp-server` tools. The MCP exposes many single-purpose tools; this skill is the map.
 
 ---
 
@@ -82,15 +82,15 @@ Pick the workflow that matches the verb in the request (track, reflect, generate
 
 ---
 
-## Universal pre-flight (always run first)
+## Pre-flight: get the board ID
 
-Before any workflow:
+Every call needs a `board_id`, so settle it before the workflow starts:
 
-1. Call `miro_list_boards` to confirm the user's boards.
-2. If the user named an existing board, get its ID. If not, create a fresh board with `miro_create_board`.
-3. Save the `board_id` for every subsequent call.
+1. If the user gave a board ID or board URL, use it.
+2. If the user named an existing board, resolve it with `miro_find_board` (or `miro_list_boards` when the name is unclear).
+3. Otherwise create a fresh board with `miro_create_board`.
 
-Do NOT skip pre-flight. Without `board_id`, every other call fails.
+Keep the `board_id` for every subsequent call.
 
 ---
 
@@ -105,7 +105,7 @@ Full math in [spatial-defaults.md](references/spatial-defaults.md). Quick refere
 | Connector | n/a | uses item IDs, not coords |
 | Title text | font_size: 48 | 100px above first frame |
 
-Origin (0, 0) is top-left in the board; the first frame sits at (0, 0) and successive frames stack to the right at `x = previous_x + 800 + 50`.
+`(0, 0)` is the center point of the board, and an item's `(x, y)` is where its own center goes. So the first frame is centered on `(0, 0)` and successive frames stack to the right at `x = previous_x + 800 + 50`.
 
 ---
 
@@ -131,11 +131,11 @@ These come up often. Avoid them.
 
 1. **Stickies floating outside frames.** Always pass `parent_id` (the frame ID) when creating stickies inside a column. Otherwise the sticky lands at canvas root and looks orphaned.
 2. **Wrong coordinate origin for parented items.** When `parent_id` is set, coordinates are **frame-relative** (NOT canvas-absolute). The frame's **top-left** is `(0, 0)` and the **item's CENTER** is placed at the given `(x, y)`. So for an 800×600 frame, a sticky at `(40, 40)` will overflow the frame's left and top edges by ~half the sticky's size. To stay fully inside an 800×600 frame: `x ∈ [100, 700]`, `y ∈ [114, 486]`. Center horizontally at `x = 400`.
-3. **Frame `color` requires CSS hex, not a named color.** The Miro API returns `2.0703 invalid hex string` for named colors (`"green"`, `"blue"`, etc.) on frames. Pass hex like `"#A6E5BB"`. Stickies, in contrast, accept named values like `"light_green"`, `"yellow"`, `"light_pink"`. See [color-conventions.md](references/color-conventions.md) for the named→hex translation table.
+3. **Sticky color names on frames.** For a frame `color`, pass the pastel hex like `"#A6E5BB"`. A base color name (`"green"`, `"blue"`, `"gray"`) also works, but the server turns it into a saturated hex (`"green"` becomes `#008000`), which is too dark behind stickies. Sticky-only names like `"light_green"` or `"light_pink"` are refused on frames. See [color-conventions.md](references/color-conventions.md) for the pastel table.
 4. **Missing `board_id`.** Every create/update call needs it. Re-confirm after `miro_create_board`.
 5. **Sticky text > 280 chars.** Miro truncates. Break into multiple stickies if longer.
 6. **Hand-rolled flowchart connectors with raw shapes.** Use `miro_create_flowchart_shape` (auto-sized for diagrams) instead of `miro_create_shape` when building flowcharts.
-7. **Bulk creates without ordering.** `miro_bulk_create` is fast but doesn't guarantee item order in the response. Don't assume index N = the Nth created item.
+7. **Ignoring failed items in bulk creates.** `miro_bulk_create` returns `item_ids` in input order, but a failed item is left out of that list, so the IDs after it shift up by one. Read `failed_items` (each has the input `index`) before matching IDs to items.
 8. **Skipping the title text.** Every workflow board gets a title at the top (font_size: 48). Without it, boards look unfinished.
 
 ---
@@ -149,8 +149,8 @@ Common errors when calling the miro-mcp-server tools, with cause and fix.
 | `401 Unauthorized` | `MIRO_ACCESS_TOKEN` missing or expired | Tell the user to set the env var; restart the MCP host |
 | `404 Not Found` on `board_id` | Wrong board ID, or board outside the user's team | Re-run `miro_list_boards` to confirm the ID; ask the user which team |
 | `429 Too Many Requests` | Too many tool calls in a short window | Use `miro_bulk_create` instead of individual calls; back off 5s and retry |
-| `400 Bad Request` on sticky create | Invalid `color` name or `parent_id` not found | Check color is one of: yellow, green, blue, pink, gray, orange, cyan; confirm parent frame exists before creating children |
-| Connector create fails with "item not found" | Bulk-create response order isn't guaranteed; the connector ran before the item ID was stable | Always create items, await the response, collect IDs, THEN create connectors in a second pass |
+| `400 Bad Request` on sticky create | Invalid `color` name or `parent_id` not found | Check the color against the 16 names in the `miro_create_sticky` schema (listed in [color-conventions.md](references/color-conventions.md)); confirm parent frame exists before creating children |
+| Connector create fails with "item not found" | The connector call ran before the item existed, or the item failed in the bulk call and its ID was taken from the wrong position | Create items, read the returned `item_ids` and `failed_items`, then create connectors in a second pass |
 | Sticky text shows "..." (truncated) | Text exceeds Miro's ~280 char limit | Split the content into multiple stickies; keep each under 280 chars |
 | Frame title doesn't appear | `title` was passed as empty string | Always provide a title; Miro renders the title bar regardless |
 | Items overlap visually | Used canvas-absolute coords instead of frame-relative when `parent_id` was set | Use `(0, 0)` to mean "frame's top-left" when parented; not the canvas origin |
@@ -162,7 +162,7 @@ If an error doesn't match anything above, return the raw error message to the us
 
 ## Bulk creation guidance
 
-When a workflow needs more than ~5 items of the same type (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. Trade-off: response order isn't guaranteed, so don't rely on indices for downstream connector calls; use returned IDs.
+When a workflow adds 3 or more items (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. A call takes at most 20 items; split larger sets. IDs come back in input order, with failed items left out (see anti-pattern #7).
 
 For workflows that need connectors between items, create items first (collect IDs), then connectors in a second pass.
 
@@ -182,7 +182,7 @@ Centered above the first frame. Always present.
 ```
 miro_create_frame(board_id, title="<Column>", x=N*850, y=0, width=800, height=600, color="#A6E5BB")
 ```
-N is the column index (0, 1, 2, ...). 850 = 800 frame + 50 gap. Frame `color` is a CSS hex string per anti-pattern #3 above; see [color-conventions.md](references/color-conventions.md) for the named-to-hex translation table.
+N is the column index (0, 1, 2, ...). 850 = 800 frame + 50 gap. Frame `color` uses the pastel hex per anti-pattern #3 above; see [color-conventions.md](references/color-conventions.md) for the pastel table.
 
 ### Stickies inside a frame
 ```
@@ -192,7 +192,7 @@ miro_create_sticky(board_id, parent_id=<frame_id>, content="...", color="<color>
 
 ### Connectors between items
 ```
-miro_create_connector(board_id, start_item_id=<id_a>, end_item_id=<id_b>, shape="curved")
+miro_create_connector(board_id, start_item_id=<id_a>, end_item_id=<id_b>, style="curved")
 ```
 Use IDs from prior creation calls. Connectors don't need coordinates.
 
@@ -222,10 +222,10 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 
 ### ✅ Do
 
-- Run `miro_list_boards` first to confirm the user's workspace.
-- Set `parent` on stickies that belong inside frames.
+- Settle the `board_id` first (see Pre-flight).
+- Set `parent_id` on stickies that belong inside frames.
 - Use color conventions consistently (green = positive, pink = concern, etc.).
-- Bulk-create when N ≥ 5 same-type items.
+- Bulk-create when adding 3 or more items.
 - Return the board URL at the end.
 
 ### ❌ Don't
@@ -233,8 +233,8 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 - Skip the title text.
 - Use canvas-absolute coordinates for items inside frames.
 - Create connectors before the items they connect exist.
-- Assume bulk-create response order.
-- Fire 91 tool calls when 5 will do.
+- Match bulk-create IDs to items without reading `failed_items` first.
+- Fire dozens of tool calls when 5 will do.
 
 ---
 

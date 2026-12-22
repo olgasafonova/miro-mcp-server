@@ -30,8 +30,6 @@ USE WHEN: "change sticky color", "update sticky to square", "resize sticky note"
 
 RETURNS: Confirmation with item ID.
 
-VOICE-FRIENDLY: "Updated sticky to yellow square"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -51,8 +49,6 @@ PARAMETERS:
 
 RETURNS: Confirmation with item ID.
 
-VOICE-FRIENDLY: "Updated shape to blue circle with centered text"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -67,8 +63,6 @@ WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 USE WHEN: "change the text", "update heading", "edit this text element"
 
 RETURNS: Confirmation with item ID.
-
-VOICE-FRIENDLY: "Updated text to 'New Title'"
 
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
@@ -85,8 +79,6 @@ USE WHEN: "update card title", "change due date", "edit this card"
 
 RETURNS: Confirmation with item ID.
 
-VOICE-FRIENDLY: "Updated card title to 'Review PR'"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -101,8 +93,6 @@ WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 USE WHEN: "rename this image", "move the image", "change image URL"
 
 RETURNS: Confirmation with item ID.
-
-VOICE-FRIENDLY: "Updated image title to 'Logo'"
 
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
@@ -119,8 +109,6 @@ USE WHEN: "rename this document", "move the document", "change document URL"
 
 RETURNS: Confirmation with item ID.
 
-VOICE-FRIENDLY: "Updated document title"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -135,8 +123,6 @@ WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 USE WHEN: "change embed URL", "switch embed to modal", "move this embed"
 
 RETURNS: Confirmation with item ID.
-
-VOICE-FRIENDLY: "Updated embed settings"
 
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
@@ -185,9 +171,7 @@ USE WHEN: "delete this connector", "remove this line", "disconnect these items"
 
 WARNING: Cannot be undone. Use dry_run=true to preview first.
 
-RETURNS: Confirmation with deleted connector ID.
-
-VOICE-FRIENDLY: "Connector deleted successfully"`,
+RETURNS: Confirmation with deleted connector ID.`,
 	},
 	{
 		Name:     "miro_list_connectors",
@@ -199,9 +183,7 @@ VOICE-FRIENDLY: "Connector deleted successfully"`,
 
 USE WHEN: "show all connectors", "list arrows on board", "what's connected"
 
-RETURNS: Array of connectors with IDs, start/end item IDs, style, captions, and attach points (start_position/end_position as percentages) when Miro reports them. Paginated via cursor.
-
-VOICE-FRIENDLY: "Found 12 connectors on the board"`,
+RETURNS: Array of connectors with IDs, start/end item IDs, style, captions, and attach points (start_position/end_position as percentages) when Miro reports them. Paginated via cursor.`,
 	},
 	{
 		Name:     "miro_get_connector",
@@ -213,8 +195,6 @@ VOICE-FRIENDLY: "Found 12 connectors on the board"`,
 
 USE WHEN: "connector details", "what does this connector link", "show this arrow"
 
-RETURNS: Connector ID, start/end item IDs, style, caps, caption, color, attach points (start_position/end_position as percentages), and timestamps.
-
-VOICE-FRIENDLY: "This connector links Item A to Item B with a curved arrow"`,
+RETURNS: Connector ID, start/end item IDs, style, caps, caption, color, attach points (start_position/end_position as percentages), and timestamps.`,
 	},
 }

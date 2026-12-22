@@ -12,14 +12,14 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards` to find an existing board if the user named one; otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<team> Retrospective"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=850, y=-100, font_size=48)` with `content = "<team> Retrospective"`. The title spans the center.
-4. **`miro_create_frame`** three times (or `miro_bulk_create`):
+4. **`miro_create_frame`** three times (`miro_bulk_create` does not create frames):
    - What Went Well: `(x=0, y=0, width=800, height=600, color="#A6E5BB")` (light green)
    - What Could Improve: `(x=850, y=0, ..., color="#F5D0E8")` (light pink)
    - Action Items: `(x=1700, y=0, ..., color="#A6CCF5")` (light blue)
-   Frame `color` parameter takes a CSS hex string (Miro API rejects named colors for frames). See [../references/color-conventions.md](../references/color-conventions.md) for the hex palette.
+   Use the pastel hex values for frame `color`; a base color name also works but gives a saturated fill. See [../references/color-conventions.md](../references/color-conventions.md) for the hex palette.
    Collect frame IDs.
 5. **`miro_bulk_create`** for starter stickies (parented to the matching frame). Sticky `color` accepts named values (`light_green`, `light_pink`, `yellow`).
    - What Went Well: 2 `light_green` stickies, e.g., "Team collaboration was excellent", "Shipped on time".
@@ -94,4 +94,4 @@ Switch to a 4-column layout. Use the sprint board's 4-column geometry (x=0, 850,
 - Action Items stickies in pink: pink reads as "concern", not "task". Use yellow.
 - Frames overlapping due to forgotten 50px gap.
 - Forgetting `parent_id` on stickies (they orphan).
-- Title text not centered (center column is at x=850, so title at x=850 with `align="center"` works).
+- Title text not centered (the center column is at x=850, so place the title at x=850; `miro_create_text` has no alignment argument).

@@ -168,9 +168,7 @@ PARAMETERS:
 - content: Required. First message of the thread.
 - item_id: Optional. Attaches the thread to an item; without it the comment lands at the board origin (the API ignores position coordinates on create).
 
-RETURNS: Thread ID, and the item ID when attached.
-
-VOICE-FRIENDLY: "Added a comment on the pricing sticky"`,
+RETURNS: Thread ID, and the item ID when attached.`,
 	},
 	{
 		Name:     "miro_list_comments",
@@ -186,9 +184,7 @@ PARAMETERS:
 - board_id: Required.
 - limit: Max threads per page (default 20, max 50). offset: zero-based pagination.
 
-RETURNS: Threads with messages, count, total, has_more. Filter resolved client-side via each thread's resolved flag.
-
-VOICE-FRIENDLY: "3 comment threads, 1 unresolved: 'move the CTA up' from Olga"`,
+RETURNS: Threads with messages, count, total, has_more. Filter resolved client-side via each thread's resolved flag.`,
 	},
 	{
 		Name:     "miro_get_comment",
@@ -218,9 +214,7 @@ PARAMETERS:
 - board_id, comment_id: Required. Get comment_id from miro_list_comments.
 - content: Required. Text of the reply.
 
-RETURNS: Thread ID and new message count.
-
-VOICE-FRIENDLY: "Replied to the thread - now 3 messages"`,
+RETURNS: Thread ID and new message count.`,
 	},
 	{
 		Name:        "miro_resolve_comment",
@@ -238,8 +232,6 @@ PARAMETERS:
 - resolved: Optional. Defaults to true; pass false to reopen.
 
 RETURNS: Thread ID and its new resolved state.
-
-VOICE-FRIENDLY: "Resolved - 2 threads still open"
 
 WARNING: Overwrites the comment's resolved state.`,
 	},

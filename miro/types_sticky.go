@@ -8,7 +8,7 @@ package miro
 type CreateStickyArgs struct {
 	BoardID  string  `json:"board_id" jsonschema:"Board ID"`
 	Content  string  `json:"content" jsonschema:"Text content of the sticky note"`
-	X        float64 `json:"x,omitempty" jsonschema:"X position. On canvas: absolute (0 = canvas left). Inside a frame (parent_id set): relative to frame's TOP-LEFT (0 = frame's left edge), and the sticky's center is placed at this x. To center horizontally in a W-wide frame, use x = W/2."`
+	X        float64 `json:"x,omitempty" jsonschema:"X position. On canvas: absolute, measured from the board's center point (x=0, y=0), and the sticky's center is placed at this x. Inside a frame (parent_id set): relative to frame's TOP-LEFT (0 = frame's left edge), and the sticky's center is placed at this x. To center horizontally in a W-wide frame, use x = W/2."`
 	Y        float64 `json:"y,omitempty" jsonschema:"Y position. On canvas: absolute. Inside a frame (parent_id set): relative to frame's TOP-LEFT, sticky center is placed at this y. Y increases downward."`
 	Color    string  `json:"color,omitempty" jsonschema:"Sticky color (named only): yellow, light_yellow, light_green, green, dark_green, cyan, light_pink, pink, violet, red, light_blue, blue, dark_blue, gray, orange, black."`
 	Width    float64 `json:"width,omitempty" jsonschema:"Width in pixels (default ~199; height auto-scales). Set width=160 to fit 3 stickies in a 600-tall frame."`

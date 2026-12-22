@@ -12,13 +12,13 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards`; if the user named an existing board, use its ID. Otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<board_name>"`. Save `board_id`.
 3. **Determine columns.** Default: `["To Do", "In Progress", "Review", "Done"]`. If the user provided custom names ("Doing, Blocked, Done"), use those. Number of columns N ≥ 2, ≤ 7 (palette has 7 colors before cycling).
 4. **`miro_create_text`** for the title at `(x = (N * 450) / 2 - 100, y = -100, font_size = 36)` with `content = "<board_name>"`. Title sits centered above the row.
-5. **`miro_bulk_create`** for N column frames. For each column index `i` (0-based):
+5. **`miro_create_frame`** once per column (`miro_bulk_create` does not create frames). For each column index `i` (0-based):
    - Position: `(x = i * 450, y = 0, width = 400, height = 800)`
-   - Fill color (`color` parameter, CSS hex): cycles through `["#E6E6E6", "#A6CCF5", "#FFF8B4", "#A6E5BB", "#F5D0E8", "#FFD4A3", "#B4E5E5"]` by `i % 7` (gray → blue → yellow → green → pink → orange → cyan, all light pastels). Miro API rejects named colors for frames.
+   - Fill color (`color` parameter, CSS hex): cycles through `["#E6E6E6", "#A6CCF5", "#FFF8B4", "#A6E5BB", "#F5D0E8", "#FFD4A3", "#B4E5E5"]` by `i % 7` (gray → blue → yellow → green → pink → orange → cyan, all light pastels). Base color names also work but give saturated fills.
    - Title: the column name
    Collect frame IDs.
 6. **`miro_create_text`** for each column header at `(x = i * 450 + 100, y = -50, font_size = 24)` with the column name. Headers sit just above each frame.

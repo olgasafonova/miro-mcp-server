@@ -13,9 +13,7 @@ USE WHEN: "add a sticky", "create note saying X", "put a yellow sticky"
 
 RETURNS: Item ID, content, color, and view link.
 
-FAILS WHEN: Content is empty. board_id not found.
-
-VOICE-FRIENDLY: "Created yellow sticky 'Action item: Review design'"`,
+FAILS WHEN: Content is empty. board_id not found.`,
 	},
 	{
 		Name:     "miro_create_shape",
@@ -93,14 +91,12 @@ EXAMPLE:
 {"board_id": "uXjVN1234", "title": "Q1 Goals", "width": 800, "height": 600, "color": "green"}`,
 	},
 	{
-		Name:     "miro_get_frame",
-		Method:   "GetFrame",
-		Title:    "Get Frame Details",
-		Category: "read",
-		ReadOnly: true,
-		Description: `Get full details of a specific frame by ID. To get items inside the frame, use ` + "`miro_get_frame_items`" + `.
-
-VOICE-FRIENDLY: "Frame 'Sprint Planning' is 800x600 with 12 items inside"`,
+		Name:        "miro_get_frame",
+		Method:      "GetFrame",
+		Title:       "Get Frame Details",
+		Category:    "read",
+		ReadOnly:    true,
+		Description: `Get full details of a specific frame by ID. To get items inside the frame, use ` + "`miro_get_frame_items`" + `.`,
 	},
 	{
 		Name:        "miro_update_frame",
@@ -116,8 +112,6 @@ PARAMETERS:
 
 RETURNS: Confirmation with frame ID.
 
-VOICE-FRIENDLY: "Updated frame title to 'Q1 Goals'"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -131,19 +125,15 @@ WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 
 WARNING: Cannot be undone. Use dry_run=true to preview first.
 
-RETURNS: Confirmation with deleted frame ID.
-
-VOICE-FRIENDLY: "Frame deleted successfully"`,
+RETURNS: Confirmation with deleted frame ID.`,
 	},
 	{
-		Name:     "miro_get_frame_items",
-		Method:   "GetFrameItems",
-		Title:    "Get Frame Items",
-		Category: "read",
-		ReadOnly: true,
-		Description: `Get all items contained within a specific frame. Filterable by type. For items in a logical group, use miro_get_group_items.
-
-VOICE-FRIENDLY: "Frame has 8 items: 5 stickies, 2 shapes, 1 text"`,
+		Name:        "miro_get_frame_items",
+		Method:      "GetFrameItems",
+		Title:       "Get Frame Items",
+		Category:    "read",
+		ReadOnly:    true,
+		Description: `Get all items contained within a specific frame. Filterable by type. For items in a logical group, use miro_get_group_items.`,
 	},
 }
 
@@ -169,9 +159,7 @@ ITEM FIELDS:
 
 RETURNS: Count of created items and their IDs (returned in input order even when API IDs are assigned out of order).
 
-FAILS WHEN: More than 20 items. Empty items list. Individual items may fail while others succeed; check errors in response.
-
-VOICE-FRIENDLY: "Created 5 items on the board"`,
+FAILS WHEN: More than 20 items. Empty items list. Individual items may fail while others succeed; check errors in response.`,
 	},
 	{
 		Name:        "miro_bulk_update",
@@ -196,8 +184,6 @@ RETURNS: Count of updated items and their IDs.
 
 FAILS WHEN: More than 20 items. Empty items list. Individual items may fail while others succeed; check errors in response.
 
-VOICE-FRIENDLY: "Updated 5 items on the board"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -212,9 +198,7 @@ WARNING: Cannot be undone. Use dry_run=true to preview first.
 
 RETURNS: Count of deleted items and their IDs.
 
-FAILS WHEN: More than 20 items. Empty items list. Individual items may fail while others succeed; check errors in response.
-
-VOICE-FRIENDLY: "Deleted 5 items from the board"`,
+FAILS WHEN: More than 20 items. Empty items list. Individual items may fail while others succeed; check errors in response.`,
 	},
 }
 
@@ -234,14 +218,12 @@ USE WHEN: "what's on the board", "show all stickies", "list shapes"
 CAVEAT: Miro's REST index lags items created moments ago by Miro AI or the official Miro MCP composer, and interactive widgets (polls, kanban, timelines) never appear in it. Missing items on a fresh board are index lag, not deletion.`,
 	},
 	{
-		Name:     "miro_get_item",
-		Method:   "GetItem",
-		Title:    "Get Item Details",
-		Category: "read",
-		ReadOnly: true,
-		Description: `Get full details of a specific item by ID. If you don't have the item ID, use ` + "`miro_search_board`" + ` to find it or ` + "`miro_list_items`" + ` to browse.
-
-VOICE-FRIENDLY: "That sticky says 'Review Q4 goals' and was created by John yesterday"`,
+		Name:        "miro_get_item",
+		Method:      "GetItem",
+		Title:       "Get Item Details",
+		Category:    "read",
+		ReadOnly:    true,
+		Description: `Get full details of a specific item by ID. If you don't have the item ID, use ` + "`miro_search_board`" + ` to find it or ` + "`miro_list_items`" + ` to browse.`,
 	},
 	{
 		Name:     "miro_search_board",
@@ -251,9 +233,7 @@ VOICE-FRIENDLY: "That sticky says 'Review Q4 goals' and was created by John yest
 		ReadOnly: true,
 		Description: `Search for items containing specific text on a board (case-insensitive). Matches item content, plus title and description for cards and app cards. For listing without search, use miro_list_items.
 
-USE WHEN: "find items about X", "search for budget", "which stickies mention deadline"
-
-VOICE-FRIENDLY: "Found 3 stickies mentioning 'budget'"`,
+USE WHEN: "find items about X", "search for budget", "which stickies mention deadline"`,
 	},
 }
 
@@ -268,9 +248,7 @@ var cardMediaTools = []ToolSpec{
 
 USE WHEN: "add a card", "create a task card", "card with due date"
 
-RETURNS: Card ID, title, and view link.
-
-VOICE-FRIENDLY: "Created card 'Review design specs'"`,
+RETURNS: Card ID, title, and view link.`,
 	},
 	{
 		Name:     "miro_create_image",
@@ -302,9 +280,7 @@ RELATED: To upload a local file instead, use miro_upload_image.`,
 		ReadOnly: true,
 		Description: `Get details of an image on a Miro board, including its Miro-hosted URL, title, and dimensions. Use the image_url to download or reference the image. For document items, use ` + "`miro_get_document`" + ` instead.
 
-USE WHEN: "get image URL", "what image is this", "image details"
-
-VOICE-FRIENDLY: "Image 'Logo' is 800x600 at position (100, 200)"`,
+USE WHEN: "get image URL", "what image is this", "image details"`,
 	},
 	{
 		Name:     "miro_create_document",
@@ -327,9 +303,7 @@ RELATED: To upload a local file instead, use miro_upload_document.`,
 		ReadOnly: true,
 		Description: `Get details of a document on a Miro board, including its Miro-hosted URL and title. For image items, use ` + "`miro_get_image`" + ` instead.
 
-USE WHEN: "get document details", "what document is this", "document URL"
-
-VOICE-FRIENDLY: "Document 'Q4 Report' hosted at Miro"`,
+USE WHEN: "get document details", "what document is this", "document URL"`,
 	},
 	{
 		Name:     "miro_create_embed",
@@ -354,9 +328,7 @@ var paginationTools = []ToolSpec{
 		ReadOnly: true,
 		Description: `Retrieve ALL items from a board with automatic pagination (up to 10000). For quick lookups (max 50), use miro_list_items instead.
 
-USE WHEN: "get everything on board", "list all items", "export board contents"
-
-VOICE-FRIENDLY: "Retrieved 847 items in 9 pages"`,
+USE WHEN: "get everything on board", "list all items", "export board contents"`,
 	},
 }
 
@@ -374,9 +346,7 @@ USE WHEN: "find board named X", "get the Design Sprint board"
 
 RETURNS: id, name, description, view_link, team_id, team_name, owner (id + name), created_at, modified_at. Answers "who owns this board" and "when was it last changed" without a follow-up miro_get_board.
 
-MATCH QUALITY: the match field says how the board was reached - "exact", "prefix", "contains", or "none". A "none" result is the nearest candidate rather than a match: nothing with that name was found, and the board returned is a guess. Check match before acting on the board ID.
-
-VOICE-FRIENDLY: "Found 'Design Sprint' board - ready to work on it"`,
+MATCH QUALITY: the match field says how the board was reached - "exact", "prefix", "contains", or "none". A "none" result is the nearest candidate rather than a match: nothing with that name was found, and the board returned is a guess. Check match before acting on the board ID.`,
 	},
 	{
 		Name:     "miro_get_board_summary",
@@ -388,9 +358,7 @@ VOICE-FRIENDLY: "Found 'Design Sprint' board - ready to work on it"`,
 
 USE WHEN: "summarize this board", "board stats", "what's the overview"
 
-CAVEAT: counts come from Miro's REST index, which lags items created moments ago by Miro AI or the official Miro MCP composer, and excludes interactive widgets (polls, kanban, timelines) entirely. A count lower than what the board shows visually is index lag, not data loss.
-
-VOICE-FRIENDLY: "Design Sprint has 15 stickies, 8 shapes, and 3 frames - 26 items total"`,
+CAVEAT: counts come from Miro's REST index, which lags items created moments ago by Miro AI or the official Miro MCP composer, and excludes interactive widgets (polls, kanban, timelines) entirely. A count lower than what the board shows visually is index lag, not data loss.`,
 	},
 	{
 		Name:     "miro_get_board_content",
@@ -400,9 +368,7 @@ VOICE-FRIENDLY: "Design Sprint has 15 stickies, 8 shapes, and 3 frames - 26 item
 		ReadOnly: true,
 		Description: `Get all board content for AI analysis and documentation generation. Returns items by type, frame hierarchy, connectors, and tags. For a quick summary, use miro_get_board_summary instead.
 
-USE WHEN: "analyze this board", "generate documentation from board", "describe everything on this board"
-
-VOICE-FRIENDLY: "Retrieved full content for 'Design Sprint': 26 items across 3 frames, 5 connectors, 2 tags"`,
+USE WHEN: "analyze this board", "generate documentation from board", "describe everything on this board"`,
 	},
 	{
 		Name:     "miro_create_sticky_grid",
@@ -411,9 +377,7 @@ VOICE-FRIENDLY: "Retrieved full content for 'Design Sprint': 26 items across 3 f
 		Category: "create",
 		Description: `Create multiple sticky notes arranged in a grid layout (max 50). For mixed item types, use miro_bulk_create.
 
-USE WHEN: "add a grid of stickies", "create 6 stickies in rows", "make sticky notes for each idea"
-
-VOICE-FRIENDLY: "Created 9 stickies in a 3x3 grid"`,
+USE WHEN: "add a grid of stickies", "create 6 stickies in rows", "make sticky notes for each idea"`,
 	},
 }
 
@@ -457,9 +421,7 @@ var appCardTools = []ToolSpec{
 
 USE WHEN: "create an app card", "add a card with fields", "create a custom card"
 
-RETURNS: App card ID and view link.
-
-VOICE-FRIENDLY: "Created app card 'Integration Status'"`,
+RETURNS: App card ID and view link.`,
 	},
 	{
 		Name:     "miro_get_app_card",
@@ -469,9 +431,7 @@ VOICE-FRIENDLY: "Created app card 'Integration Status'"`,
 		ReadOnly: true,
 		Description: `Get details of a specific app card by ID.
 
-RETURNS: App card ID, title, description, status, custom fields, and view link.
-
-VOICE-FRIENDLY: "App card 'API Status' shows 3 custom fields"`,
+RETURNS: App card ID, title, description, status, custom fields, and view link.`,
 	},
 	{
 		Name:        "miro_update_app_card",
@@ -483,8 +443,6 @@ VOICE-FRIENDLY: "App card 'API Status' shows 3 custom fields"`,
 		Description: `Update an app card's title, description, status, or custom fields.
 
 RETURNS: Confirmation with app card ID.
-
-VOICE-FRIENDLY: "Updated app card status to 'connected'"
 
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
@@ -499,8 +457,6 @@ WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 
 WARNING: Cannot be undone. Use dry_run=true to preview first.
 
-RETURNS: Confirmation with deleted app card ID.
-
-VOICE-FRIENDLY: "App card deleted successfully"`,
+RETURNS: Confirmation with deleted app card ID.`,
 	},
 }

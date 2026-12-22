@@ -19,7 +19,8 @@ const (
 // EssentialsToolNames is the list of MCP tool names registered when
 // MIRO_TOOLS_PROFILE=essentials. Chosen for the most common workflow
 // fragments (find, browse, create core item types, edit/delete). Anything
-// not on this list is reachable via miro_tool_search.
+// not on this list is listed by miro_tool_search but cannot be called until
+// the server runs the full profile.
 var EssentialsToolNames = []string{
 	ToolSearchName,
 	"miro_list_boards",

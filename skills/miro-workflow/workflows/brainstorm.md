@@ -12,10 +12,10 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards`; if user named an existing board, use it. Otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "Brainstorm: <topic>"`. Save `board_id`.
-3. **`miro_create_shape`** at `(x=400, y=300)` with `shape="diamond"` (or `"rectangle"`), `content = "<topic>"`. This is the central anchor.
-4. **`miro_bulk_create`** for the 6 radial stickies (each at a fixed position, no `parent`):
+3. **`miro_create_shape`** at `(x=400, y=300)` with `shape="rhombus"` (Miro's name for a diamond; or `"rectangle"`), `content = "<topic>"`. This is the central anchor.
+4. **`miro_bulk_create`** for the 6 radial stickies (each at a fixed position, no `parent_id`):
    - Top: `(x=400, y=0)`, color="orange"
    - Top-left: `(x=100, y=100)`, color="yellow"
    - Top-right: `(x=700, y=100)`, color="green"
@@ -23,7 +23,7 @@ Use this workflow when the user says:
    - Bottom-right: `(x=700, y=500)`, color="pink"
    - Bottom: `(x=400, y=600)`, color="cyan"
    Each sticky's `content` can be empty (let the user fill them in) or a placeholder prompt like "Idea 1...".
-5. **Connectors from the central diamond to each sticky.** For each of the 6 stickies, call `miro_create_connector` with `start_item_id = <diamond_id>`, `end_item_id = <sticky_id>`, `shape = "curved"`. This creates the visual "fan" effect.
+5. **Connectors from the central diamond to each sticky.** For each of the 6 stickies, call `miro_create_connector` with `start_item_id = <diamond_id>`, `end_item_id = <sticky_id>`, `style = "curved"`. This creates the visual "fan" effect.
 6. **Return** the board URL.
 
 ## Layout
@@ -84,12 +84,12 @@ Use a 4×2 grid of frames instead of radial layout. Each frame is one sketch slo
 - 1 central shape (diamond) at (400, 300) with the topic text.
 - 6 stickies, one of each color (yellow, green, blue, pink, orange, cyan), positioned in a ring.
 - 6 curved connectors, each from the diamond to one sticky.
-- No `parent` on any item; they live on canvas root.
+- No `parent_id` on any item; they live on canvas root.
 - Board URL returned.
 
 ## Anti-patterns
 
 - Putting stickies inside a frame: defeats the radial layout. No frames in this workflow.
 - All stickies the same color: kills the visual variety that makes brainstorms feel generative.
-- Connectors with `shape="straight"`: less inviting than `"curved"`. Always curved here.
+- Connectors with `style="straight"`: less inviting than `"curved"`. Use curved here.
 - Pre-filling all 6 stickies with content: removes the invitation for the user to think. Leave them empty or use generic prompts.

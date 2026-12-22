@@ -15,10 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Tool descriptions no longer carry a `VOICE-FRIENDLY` sample reply.** 72 descriptions had a line such as `VOICE-FRIENDLY: "Created 5 items on the board"`. It was sent with every request and steered reply wording for clients that are not voice clients. Every `USE WHEN`, `NOT FOR`, `PARAMETERS` and `RETURNS` section is unchanged, and the server instructions keep their voice tips. Measured with `go run ./cmd/token-count/` on 22-12-2026: the full profile is about 20,948 tokens and `essentials` about 3,020. `CONSTITUTION.md` Article VII was amended to match.
+- **`miro_tool_search` and the docs now say what the `essentials` profile does.** With `MIRO_TOOLS_PROFILE=essentials` the server registers 15 tools and only those can be called. `miro_tool_search` lists matches from all 110, but a tool outside the 15 needs the server restarted with `MIRO_TOOLS_PROFILE=full`. The README, CONFIG.md, the tool description and the server instructions used to say agents could reach the rest through the search. No behaviour changed.
 - **The weekly API-tracking scripts are now Go** (`cmd/spec-diff`, `cmd/live-probe`), replacing `api-tracking/diff-spec.py` and `live-probe.py`. The spec-diff report is byte-identical to the Python one on six spec pairs, including the real baseline history and the current upstream spec. The live probe now sends its requests in parallel.
 
 ### Fixed
 
+- **`miro_create_sticky` no longer says x=0 is the canvas left.** Miro's REST API puts `x: 0`, `y: 0` at the center point of the board, and an item's position is its own center. The `x` argument text and the `miro-workflow` skill said "canvas left" and "top-left". Checked against Miro's OpenAPI spec and developers.miro.com/docs/boards on 22-12-2026. No behaviour changed.
 - **Bulk create survives an empty 403.** Miro sometimes refuses a request with a 403 that has no error details when many arrive quickly. The client now retries those, and `miro_bulk_create` repeats the whole batch up to twice, 5 seconds apart. A 403 with Miro's own error details is a real permission failure and is still reported at once.
 - **`miro_search_board` finds text in card and app card descriptions.** Cards keep their body text in `data.description`, which search never read, so a word that appeared only there came back as "No items found". Search now matches the description too; a match's `content` is still the card title (or the description for an untitled card), and its `snippet` comes from the field that matched. Card titles were already searched. Thanks to David Laing (@mrdavidlaing), who fixed this in a fork.
 

@@ -162,7 +162,7 @@ If an error doesn't match anything above, return the raw error message to the us
 
 ## Bulk creation guidance
 
-When a workflow needs more than ~5 items of the same type (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. A call takes at most 20 items; split larger sets. IDs come back in input order, with failed items left out (see anti-pattern #7).
+When a workflow adds 3 or more items (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. A call takes at most 20 items; split larger sets. IDs come back in input order, with failed items left out (see anti-pattern #7).
 
 For workflows that need connectors between items, create items first (collect IDs), then connectors in a second pass.
 
@@ -225,7 +225,7 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 - Settle the `board_id` first (see Pre-flight).
 - Set `parent_id` on stickies that belong inside frames.
 - Use color conventions consistently (green = positive, pink = concern, etc.).
-- Bulk-create when N ≥ 5 same-type items.
+- Bulk-create when adding 3 or more items.
 - Return the board URL at the end.
 
 ### ❌ Don't

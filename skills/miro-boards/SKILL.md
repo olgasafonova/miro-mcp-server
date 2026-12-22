@@ -50,6 +50,6 @@ Use `miro_generate_diagram` to convert Mermaid syntax into visual diagrams on th
 
 - Board tools need a board ID. Use the one the user gave; otherwise resolve it with `miro_find_board` (by name) or `miro_list_boards`. Don't guess IDs.
 - Save returned item IDs for subsequent connection and update operations.
-- Use `miro_bulk_create` for 3+ items instead of individual create calls.
+- Use `miro_bulk_create` for 3 or more items instead of individual create calls.
 - Keep confirmations short: "Added 3 stickies to Sprint Board" not lengthy descriptions.
 - When updating items, read the current state first with `miro_get_item`.

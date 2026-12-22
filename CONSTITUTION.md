@@ -119,7 +119,7 @@ Codifies: `auth.go:31`, `auth.go:46-49`, `auth.go:73` (exit paths), `main.go:309
 
 The description on a `ToolSpec` is the only thing an agent reads before deciding whether to call a tool. Changing it changes behaviour for every caller, invisibly, with no version bump and no error.
 
-Descriptions therefore follow the established shape and keep it: a first line stating what the tool does, then the applicable sections from `USE WHEN`, `NOT FOR`, `PARAMETERS`, `RETURNS`, `VOICE-FRIENDLY`. Cross-references to sibling tools inside `NOT FOR` are load-bearing disambiguation and MUST NOT be dropped when a description is shortened. Removing a `USE WHEN` clause, removing a `NOT FOR` cross-reference, or renaming a tool is a breaking change under Article XII, whatever happened to the code behind it.
+Descriptions therefore follow the established shape and keep it: a first line stating what the tool does, then the applicable sections from `USE WHEN`, `NOT FOR`, `PARAMETERS`, `RETURNS`. Cross-references to sibling tools inside `NOT FOR` are load-bearing disambiguation and MUST NOT be dropped when a description is shortened. Removing a `USE WHEN` clause, removing a `NOT FOR` cross-reference, or renaming a tool is a breaking change under Article XII, whatever happened to the code behind it.
 
 Every tool marked `Destructive` MUST carry the word `WARNING` in its description.
 
@@ -240,3 +240,4 @@ The exception: `govulncheck` runs with `|| echo "::warning::..."`, so a known vu
 | Date | Change |
 |------|--------|
 | 26-08-2026 | Ratified. Thirteen articles, adapted from the `CONSTITUTION.md` in `gridctl/gridctl` (Apache-2.0, github.com/gridctl/gridctl). |
+| 22-12-2026 | Article VII: `VOICE-FRIENDLY` removed from the description shape. The section held a sample reply for each tool. It rode in every request and steered reply wording for clients that are not voice clients; reply style belongs in the server instructions, which keep their voice guidance. `USE WHEN` and `NOT FOR` are unchanged, so this is not a breaking change under Article XII. |

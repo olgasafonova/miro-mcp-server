@@ -192,7 +192,7 @@ miro_create_sticky(board_id, parent_id=<frame_id>, content="...", color="<color>
 
 ### Connectors between items
 ```
-miro_create_connector(board_id, start_item_id=<id_a>, end_item_id=<id_b>, shape="curved")
+miro_create_connector(board_id, start_item_id=<id_a>, end_item_id=<id_b>, style="curved")
 ```
 Use IDs from prior creation calls. Connectors don't need coordinates.
 
@@ -223,7 +223,7 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 ### ✅ Do
 
 - Run `miro_list_boards` first to confirm the user's workspace.
-- Set `parent` on stickies that belong inside frames.
+- Set `parent_id` on stickies that belong inside frames.
 - Use color conventions consistently (green = positive, pink = concern, etc.).
 - Bulk-create when N ≥ 5 same-type items.
 - Return the board URL at the end.

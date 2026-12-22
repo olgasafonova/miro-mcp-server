@@ -94,4 +94,4 @@ Switch to a 4-column layout. Use the sprint board's 4-column geometry (x=0, 850,
 - Action Items stickies in pink: pink reads as "concern", not "task". Use yellow.
 - Frames overlapping due to forgotten 50px gap.
 - Forgetting `parent_id` on stickies (they orphan).
-- Title text not centered (center column is at x=850, so title at x=850 with `align="center"` works).
+- Title text not centered (the center column is at x=850, so place the title at x=850; `miro_create_text` has no alignment argument).

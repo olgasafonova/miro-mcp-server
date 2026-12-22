@@ -106,7 +106,7 @@ For grids inside a frame, prefer `miro_create_sticky_grid` over manual placement
 
 Connectors don't take coordinates. They take `start_item_id` and `end_item_id`. Always create the items first, collect their returned IDs, then create connectors in a second pass.
 
-For radial layouts (brainstorm), use `shape: "curved"`. For flowcharts, use `shape: "elbowed"` or `"straight"` to match diagram conventions.
+For radial layouts (brainstorm), use `style: "curved"`. For flowcharts, use `style: "elbowed"` or `"straight"` to match diagram conventions.
 
 ## Bulk creation tips
 

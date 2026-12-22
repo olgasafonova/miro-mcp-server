@@ -1,16 +1,16 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-12T21:51:14Z",
-  "deslop_version": "2.5.1",
+  "generated_at": "2026-12-22T11:59:24Z",
+  "deslop_version": "2.7.0",
   "scores": {
-    "file_health": 100,
+    "file_health": 95,
     "test_coverage": 100,
     "secret_detection": 100,
     "todo_debt": 100,
     "dependency_health": 100,
     "structural_quality": 90,
     "executable_hooks": 100,
-    "overall": 98.6
+    "overall": 97.9
   },
   "findings": [
     {
@@ -65,9 +65,9 @@
       "detector": "file_health",
       "severity": "warning",
       "key": "flat_dir:miro",
-      "summary": "miro/ has 87 non-test source files",
-      "fingerprint": "sha256:347d8b8000b30dfce1460f550135d012c2f531a1e4b159431693ef31ca4201c6",
-      "id": "347d"
+      "summary": "miro/ has 88 non-test source files",
+      "fingerprint": "sha256:41a83f4e2164fef24e95afb7f672efd3bc40fc3a10720909b9c1ec24481b4e21",
+      "id": "41a8"
     },
     {
       "detector": "file_health",
@@ -100,6 +100,14 @@
       "summary": "miro/boards_summary_test.go (510 LOC)",
       "fingerprint": "sha256:381a3a57181a1466dbf7f1c5d418076818a1af2dd56540cdc9682a3b94160020",
       "id": "381a"
+    },
+    {
+      "detector": "file_health",
+      "severity": "warning",
+      "key": "miro/bulk.go",
+      "summary": "miro/bulk.go (507 LOC)",
+      "fingerprint": "sha256:7a6d61732740021578a69b7b0380a9cec18fe1332ba5190875de6d3ec2978ecb",
+      "id": "7a6d"
     },
     {
       "detector": "file_health",
@@ -153,9 +161,9 @@
       "detector": "file_health",
       "severity": "warning",
       "key": "miro/errors_test.go",
-      "summary": "miro/errors_test.go (545 LOC)",
-      "fingerprint": "sha256:4ab8d292c90665ff9a4cfc51ff7190f22d12864261048036da11b73c7e974bb5",
-      "id": "4ab8"
+      "summary": "miro/errors_test.go (585 LOC)",
+      "fingerprint": "sha256:d79a121ebeda4ef407dd1d46738c0e6871bdd443577f2fa7b555a5499b60958e",
+      "id": "d79a"
     },
     {
       "detector": "file_health",
@@ -169,9 +177,9 @@
       "detector": "file_health",
       "severity": "warning",
       "key": "tools/definitions_items.go",
-      "summary": "tools/definitions_items.go (504 LOC; data file, zero functions, score-exempt)",
-      "fingerprint": "sha256:2804b1d3ee3f2b7e529097434680fd5474f2095524927faa316ebf3bfb089668",
-      "id": "2804"
+      "summary": "tools/definitions_items.go (506 LOC; data file, zero functions, score-exempt)",
+      "fingerprint": "sha256:27f32222ac35f9e966810de8c2b914a3e4281affef975f1d1a74fa1f80014527",
+      "id": "27f3"
     },
     {
       "detector": "file_health",
@@ -185,9 +193,9 @@
       "detector": "structural_quality",
       "severity": "warning",
       "key": "god_package:miro",
-      "summary": "miro/ has 87 non-test source files",
-      "fingerprint": "sha256:18ef6f4b2599e31e34443800b4839013fb2e751e12f551b8af88a3603a0e9c33",
-      "id": "18ef"
+      "summary": "miro/ has 88 non-test source files",
+      "fingerprint": "sha256:31caeaf1a7c7e0cad48804c2270e88587eeba09d08dff751e59e7d26f35115ad",
+      "id": "31ca"
     }
   ]
 }

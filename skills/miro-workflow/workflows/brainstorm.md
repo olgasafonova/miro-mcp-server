@@ -12,7 +12,7 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards`; if user named an existing board, use it. Otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "Brainstorm: <topic>"`. Save `board_id`.
 3. **`miro_create_shape`** at `(x=400, y=300)` with `shape="rhombus"` (Miro's name for a diamond; or `"rectangle"`), `content = "<topic>"`. This is the central anchor.
 4. **`miro_bulk_create`** for the 6 radial stickies (each at a fixed position, no `parent_id`):

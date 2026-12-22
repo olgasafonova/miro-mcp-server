@@ -12,7 +12,7 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards` to confirm the workspace; if the user named an existing board, get its ID. Otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<board_name>"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=1275, y=-100, font_size=48)` with `content = "Sprint <N> Planning"`. The title.
 4. **`miro_create_frame`** four times (`miro_bulk_create` does not create frames). Use the pastel hex values below for frame `color`; a base color name also works but gives a saturated fill:

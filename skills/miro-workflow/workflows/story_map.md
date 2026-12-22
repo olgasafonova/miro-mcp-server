@@ -12,7 +12,7 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards`; use existing if named, else:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<product> Story Map"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=675, y=-100, font_size=48)` with `content = "<product> Story Map"`. Title.
 4. **`miro_create_frame`** four times for the activity-header frames (compact, blue; `miro_bulk_create` does not create frames). Frame `color` is a CSS hex string:

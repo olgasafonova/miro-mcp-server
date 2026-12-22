@@ -12,7 +12,7 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards`; if the user named an existing board, use its ID. Otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<board_name>"`. Save `board_id`.
 3. **Determine columns.** Default: `["To Do", "In Progress", "Review", "Done"]`. If the user provided custom names ("Doing, Blocked, Done"), use those. Number of columns N ≥ 2, ≤ 7 (palette has 7 colors before cycling).
 4. **`miro_create_text`** for the title at `(x = (N * 450) / 2 - 100, y = -100, font_size = 36)` with `content = "<board_name>"`. Title sits centered above the row.

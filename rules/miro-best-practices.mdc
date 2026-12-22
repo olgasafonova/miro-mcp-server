@@ -4,7 +4,7 @@ alwaysApply: true
 
 # Miro tool usage guardrails
 
-1. Always call `miro_list_boards` first to discover board IDs before any board operation.
+1. Board tools need a board ID. Use the one the user gave; otherwise resolve it with `miro_find_board` (by name) or `miro_list_boards`. Don't guess IDs.
 2. Save item IDs returned from creation tools; you need them for connectors and updates.
 3. Use `miro_bulk_create` when adding 3 or more items instead of multiple individual create calls.
 4. Give short confirmations after actions: "Added 5 stickies to Design Board" not verbose summaries.

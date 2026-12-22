@@ -12,7 +12,7 @@ Use this workflow when the user says:
 
 ## Tool sequence
 
-1. **Pre-flight.** `miro_list_boards` to find an existing board if the user named one; otherwise:
+1. **Pre-flight.** If the user gave a board ID or named an existing board, use that board (resolve a name with `miro_find_board`). Otherwise:
 2. **`miro_create_board`** with `name = "<team> Retrospective"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=850, y=-100, font_size=48)` with `content = "<team> Retrospective"`. The title spans the center.
 4. **`miro_create_frame`** three times (`miro_bulk_create` does not create frames):

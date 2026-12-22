@@ -82,15 +82,15 @@ Pick the workflow that matches the verb in the request (track, reflect, generate
 
 ---
 
-## Universal pre-flight (always run first)
+## Pre-flight: get the board ID
 
-Before any workflow:
+Every call needs a `board_id`, so settle it before the workflow starts:
 
-1. Call `miro_list_boards` to confirm the user's boards.
-2. If the user named an existing board, get its ID. If not, create a fresh board with `miro_create_board`.
-3. Save the `board_id` for every subsequent call.
+1. If the user gave a board ID or board URL, use it.
+2. If the user named an existing board, resolve it with `miro_find_board` (or `miro_list_boards` when the name is unclear).
+3. Otherwise create a fresh board with `miro_create_board`.
 
-Do NOT skip pre-flight. Without `board_id`, every other call fails.
+Keep the `board_id` for every subsequent call.
 
 ---
 
@@ -222,7 +222,7 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 
 ### ✅ Do
 
-- Run `miro_list_boards` first to confirm the user's workspace.
+- Settle the `board_id` first (see Pre-flight).
 - Set `parent_id` on stickies that belong inside frames.
 - Use color conventions consistently (green = positive, pink = concern, etc.).
 - Bulk-create when N ≥ 5 same-type items.

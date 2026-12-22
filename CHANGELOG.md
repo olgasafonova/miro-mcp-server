@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`miro_tool_search` and the docs now say what the `essentials` profile does.** With `MIRO_TOOLS_PROFILE=essentials` the server registers 15 tools and only those can be called. `miro_tool_search` lists matches from all 110, but a tool outside the 15 needs the server restarted with `MIRO_TOOLS_PROFILE=full`. The README, CONFIG.md, the tool description and the server instructions used to say agents could reach the rest through the search. No behaviour changed.
 - **The weekly API-tracking scripts are now Go** (`cmd/spec-diff`, `cmd/live-probe`), replacing `api-tracking/diff-spec.py` and `live-probe.py`. The spec-diff report is byte-identical to the Python one on six spec pairs, including the real baseline history and the current upstream spec. The live probe now sends its requests in parallel.
 
 ### Fixed

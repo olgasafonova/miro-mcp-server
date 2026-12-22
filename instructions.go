@@ -5,7 +5,7 @@ const serverInstructions = `# Miro MCP Server - Voice-Friendly Whiteboard Contro
 
 ## Quick Reference
 
-Call only tools that are in your tool list. The default profile registers every tool. With MIRO_TOOLS_PROFILE=essentials the server registers 15 tools, and the ones marked (full profile) below are left out. miro_tool_search finds tools by keyword or category.
+Call only tools that are in your tool list. The default profile registers every tool. With MIRO_TOOLS_PROFILE=essentials the server registers 15 tools, and the ones marked (full profile) below are left out. miro_tool_search lists tools from the full set by keyword or category; it does not make them callable. If the tool you need is not in your tool list, tell the user it needs the server restarted with MIRO_TOOLS_PROFILE=full (the default).
 
 ### Creating Items
 - miro_create_sticky: Add sticky notes ("add a yellow sticky saying Action Items")

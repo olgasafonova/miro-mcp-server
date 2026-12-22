@@ -49,7 +49,7 @@ var SearchToolSpec = ToolSpec{
 	Category:  "discovery",
 	ReadOnly:  true,
 	OpenWorld: ptr(false),
-	Description: `Find Miro tools by keyword or category. Returns matching tool names + short descriptions; call those tools directly afterward.
+	Description: `Find Miro tools by keyword or category. Returns matching tool names + short descriptions. The search covers every tool the server has; a result is callable only when it is also in your tool list.
 
 USE WHEN: you don't know which tool exists for a task, or you want to scope to a category before browsing. Examples: "find tools for stickies", "what can I do with frames?", "show me all destructive tools".
 
@@ -60,7 +60,7 @@ PARAMETERS:
 
 Returns up to ` + "`limit`" + ` matches sorted by relevance, with name, category, title, and a short description excerpt. Empty query plus a category returns the category's tools sorted by name.
 
-This is a discovery tool. After picking a tool from the result, call it directly; do not re-route through this search.`,
+This is a discovery tool. After picking a tool from the result, call it directly; do not re-route through this search. When the server runs with MIRO_TOOLS_PROFILE=essentials it registers 15 tools, so a result that is not in your tool list cannot be called in this session: tell the user it needs the server restarted with MIRO_TOOLS_PROFILE=full (the default).`,
 }
 
 // SearchTools implements the miro_tool_search handler. It is a pure

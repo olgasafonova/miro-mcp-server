@@ -5,17 +5,20 @@ const serverInstructions = `# Miro MCP Server - Voice-Friendly Whiteboard Contro
 
 ## Quick Reference
 
+Call only tools that are in your tool list. The default profile registers every tool. With MIRO_TOOLS_PROFILE=essentials the server registers 15 tools, and the ones marked (full profile) below are left out. miro_tool_search finds tools by keyword or category.
+
 ### Creating Items
 - miro_create_sticky: Add sticky notes ("add a yellow sticky saying Action Items")
-- miro_create_shape: Add shapes ("create a rectangle for the header")
+- miro_create_shape (full profile): Add shapes ("create a rectangle for the header")
 - miro_create_text: Add text labels ("write a title 'Sprint Goals'")
 - miro_create_connector: Connect items ("draw an arrow from box A to box B")
 - miro_create_frame: Create containers ("make a section for brainstorming")
 - miro_bulk_create: Add multiple items ("add these 5 sticky notes")
 
 ### Reading
-- miro_list_boards: Find boards ("show my boards", "find Design Sprint board")
-- miro_get_board: Get board details
+- miro_list_boards: List boards ("show my boards")
+- miro_find_board: Find one board by name ("find Design Sprint board")
+- miro_get_board (full profile): Get board details
 - miro_list_items: List items on a board ("what's on this board", "show all stickies")
 
 ### Modifying
@@ -40,8 +43,8 @@ Use prompts for common workflows:
 
 ## Workflow
 
-1. ALWAYS start with miro_list_boards to get board IDs
-2. Use the board ID in all subsequent operations
+1. Board tools need a board ID. Use the one the user gave; otherwise resolve it with miro_find_board (by name) or miro_list_boards
+2. Use that board ID in all subsequent operations
 3. When creating items, save the returned item IDs for connections
 
 ## Voice Interaction Tips

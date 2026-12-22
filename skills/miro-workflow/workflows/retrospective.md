@@ -15,7 +15,7 @@ Use this workflow when the user says:
 1. **Pre-flight.** `miro_list_boards` to find an existing board if the user named one; otherwise:
 2. **`miro_create_board`** with `name = "<team> Retrospective"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=850, y=-100, font_size=48)` with `content = "<team> Retrospective"`. The title spans the center.
-4. **`miro_create_frame`** three times (or `miro_bulk_create`):
+4. **`miro_create_frame`** three times (`miro_bulk_create` does not create frames):
    - What Went Well: `(x=0, y=0, width=800, height=600, color="#A6E5BB")` (light green)
    - What Could Improve: `(x=850, y=0, ..., color="#F5D0E8")` (light pink)
    - Action Items: `(x=1700, y=0, ..., color="#A6CCF5")` (light blue)

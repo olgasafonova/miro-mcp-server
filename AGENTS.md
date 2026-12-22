@@ -22,8 +22,8 @@ bd close <id>         # Complete work
 
 ## Session close
 
-- Do not commit or push without Olga's go-ahead.
+- Do not commit or push without the maintainer's go-ahead.
 - Never run `bd dolt push` or `bd sync`.
-- After changing beads: `bd export > .beads/issues.jsonl`, check that its line count equals the total in `bd stats`, and commit the JSONL when Olga says to commit.
-- Leave stashes and branches alone unless Olga asks.
+- After changing beads: `bd export > .beads/issues.jsonl`, check that its line count equals the total in `bd stats`, and commit the JSONL when the maintainer says to commit.
+- Leave stashes and branches alone unless the maintainer asks.
 <!-- END BEADS INTEGRATION -->

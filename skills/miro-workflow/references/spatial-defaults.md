@@ -112,8 +112,8 @@ For radial layouts (brainstorm), use `style: "curved"`. For flowcharts, use `sty
 
 - For ≥ 5 same-type items, prefer `miro_bulk_create`.
 - Pass full coordinate sets in the bulk request; don't post-update.
-- Response order is NOT guaranteed; key items by your own correlation ID if downstream calls need to reference them.
-- Keep bulk batches under 50 items per call to avoid rate limits.
+- `item_ids` come back in input order. A failed item is left out of the list and reported in `failed_items` with its input `index`, so check that before matching IDs to items.
+- A bulk call takes at most 20 items; split larger sets across calls.
 
 ## Why these defaults
 

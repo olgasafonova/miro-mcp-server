@@ -135,7 +135,7 @@ These come up often. Avoid them.
 4. **Missing `board_id`.** Every create/update call needs it. Re-confirm after `miro_create_board`.
 5. **Sticky text > 280 chars.** Miro truncates. Break into multiple stickies if longer.
 6. **Hand-rolled flowchart connectors with raw shapes.** Use `miro_create_flowchart_shape` (auto-sized for diagrams) instead of `miro_create_shape` when building flowcharts.
-7. **Bulk creates without ordering.** `miro_bulk_create` is fast but doesn't guarantee item order in the response. Don't assume index N = the Nth created item.
+7. **Ignoring failed items in bulk creates.** `miro_bulk_create` returns `item_ids` in input order, but a failed item is left out of that list, so the IDs after it shift up by one. Read `failed_items` (each has the input `index`) before matching IDs to items.
 8. **Skipping the title text.** Every workflow board gets a title at the top (font_size: 48). Without it, boards look unfinished.
 
 ---
@@ -150,7 +150,7 @@ Common errors when calling the miro-mcp-server tools, with cause and fix.
 | `404 Not Found` on `board_id` | Wrong board ID, or board outside the user's team | Re-run `miro_list_boards` to confirm the ID; ask the user which team |
 | `429 Too Many Requests` | Too many tool calls in a short window | Use `miro_bulk_create` instead of individual calls; back off 5s and retry |
 | `400 Bad Request` on sticky create | Invalid `color` name or `parent_id` not found | Check color is one of: yellow, green, blue, pink, gray, orange, cyan; confirm parent frame exists before creating children |
-| Connector create fails with "item not found" | Bulk-create response order isn't guaranteed; the connector ran before the item ID was stable | Always create items, await the response, collect IDs, THEN create connectors in a second pass |
+| Connector create fails with "item not found" | The connector call ran before the item existed, or the item failed in the bulk call and its ID was taken from the wrong position | Create items, read the returned `item_ids` and `failed_items`, then create connectors in a second pass |
 | Sticky text shows "..." (truncated) | Text exceeds Miro's ~280 char limit | Split the content into multiple stickies; keep each under 280 chars |
 | Frame title doesn't appear | `title` was passed as empty string | Always provide a title; Miro renders the title bar regardless |
 | Items overlap visually | Used canvas-absolute coords instead of frame-relative when `parent_id` was set | Use `(0, 0)` to mean "frame's top-left" when parented; not the canvas origin |
@@ -162,7 +162,7 @@ If an error doesn't match anything above, return the raw error message to the us
 
 ## Bulk creation guidance
 
-When a workflow needs more than ~5 items of the same type (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. Trade-off: response order isn't guaranteed, so don't rely on indices for downstream connector calls; use returned IDs.
+When a workflow needs more than ~5 items of the same type (e.g., 12 stickies in a sprint board), prefer `miro_bulk_create` over individual calls. Single round-trip, lower rate-limit pressure. A call takes at most 20 items; split larger sets. IDs come back in input order, with failed items left out (see anti-pattern #7).
 
 For workflows that need connectors between items, create items first (collect IDs), then connectors in a second pass.
 
@@ -233,7 +233,7 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 - Skip the title text.
 - Use canvas-absolute coordinates for items inside frames.
 - Create connectors before the items they connect exist.
-- Assume bulk-create response order.
+- Match bulk-create IDs to items without reading `failed_items` first.
 - Fire 91 tool calls when 5 will do.
 
 ---

@@ -537,6 +537,27 @@ See [PERFORMANCE.md](PERFORMANCE.md) for optimization tips and benchmarks.
 
 ---
 
+## Usage Analytics (off by default)
+
+The server sends nothing to any analytics service unless you set `POSTHOG_PROJECT_TOKEN`. The released binary contains no token, so analytics run only for the person who sets one, and the events go to that person's own [PostHog](https://posthog.com) project.
+
+With a token set, each tool call sends one event, and a failed call sends a second error event. They hold:
+
+- the tool's name and description, how long the call took, and whether it failed
+- on failure, the error type and the fixed text `Tool <name> returned an error`
+- the MCP client's name, version and capabilities, and the protocol version
+- this server's name and version, the operating system and the Go version
+- a random session ID, new for every session
+
+Tool arguments, tool results and error text are never sent, because they can hold board content. PostHog's location lookup and person profiles are turned off. `analytics_test.go` checks the no-token case and the missing arguments, results and error text against a local stand-in for PostHog.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `POSTHOG_PROJECT_TOKEN` | - | PostHog project token. Unset or blank means no analytics. |
+| `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog ingestion host. Use `https://eu.i.posthog.com` for an EU project. |
+
+---
+
 ## HTTP Mode Endpoints
 
 When running with `-http :8080`:

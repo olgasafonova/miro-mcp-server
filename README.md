@@ -160,14 +160,14 @@ The MCP Apps pattern is TypeScript-only today (Go SDK has no `ext-apps` helpers)
 
 ## Token Efficiency
 
-The full tool surface (110 tools) costs roughly **20.8K tokens** of preload; the `essentials` profile trims that to ~2.8K. For sessions where that footprint matters, set `MIRO_TOOLS_PROFILE=essentials` in your client config; the server then registers a curated 14-tool subset (boards, list/find/search, sticky/text/frame/connector creation, list/get/update/delete items) plus one discovery meta-tool. Only those 15 tools can be called in that session. `miro_tool_search` still lists matches from all 110, so an agent can see what else exists, but calling a tool outside the 15 needs the server restarted with `MIRO_TOOLS_PROFILE=full` (or the variable unset, since `full` is the default).
+The full tool surface (110 tools) costs roughly **20.9K tokens** of preload; the `essentials` profile trims that to ~3.0K. For sessions where that footprint matters, set `MIRO_TOOLS_PROFILE=essentials` in your client config; the server then registers a curated 14-tool subset (boards, list/find/search, sticky/text/frame/connector creation, list/get/update/delete items) plus one discovery meta-tool. Only those 15 tools can be called in that session. `miro_tool_search` still lists matches from all 110, so an agent can see what else exists, but calling a tool outside the 15 needs the server restarted with `MIRO_TOOLS_PROFILE=full` (or the variable unset, since `full` is the default).
 
 | Profile | Tools | Preload tokens (est.) |
 |---|---|---|
-| `full` (default) | 110 | ~20,795 |
-| `essentials` | 15 | ~2,848 |
+| `full` (default) | 110 | ~20,948 |
+| `essentials` | 15 | ~3,020 |
 
-Savings: **~17,760 tokens (86.2% reduction)** when you opt into `essentials`. Description tokens are exact (JSON-marshaled); schema cost is estimated at 200 bytes per tool. Reproduce locally with `go run ./cmd/token-count/`.
+Savings: **~17,928 tokens (85.6% reduction)** when you opt into `essentials`. Description tokens are exact (JSON-marshaled); schema cost is estimated at 200 bytes per tool. Reproduce locally with `go run ./cmd/token-count/`.
 
 `miro_tool_search(query?, category?, limit?)` is registered in both profiles. It lists tools; it does not register them. It searches tool names, titles, descriptions, and categories with weighted keyword scoring (name 3×, title 2×, category 2.5×, description 1×), returns up to 50 matches, and never recommends itself. Use it when you don't know which tool to reach for, or to scope to a category before browsing. Empty query plus a category returns the category's tools alphabetically.
 

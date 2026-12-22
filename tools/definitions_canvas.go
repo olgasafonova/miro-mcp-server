@@ -68,9 +68,7 @@ var exportTools = []ToolSpec{
 		ReadOnly: true,
 		Description: `Get the preview image URL for a board. Works for all Miro plans. For full PDF/SVG exports, use the Enterprise export tools.
 
-RETURNS: Preview image URL for the board.
-
-VOICE-FRIENDLY: "Got preview image for the board"`,
+RETURNS: Preview image URL for the board.`,
 	},
 	{
 		Name:     "miro_create_export_job",
@@ -104,9 +102,7 @@ NEXT STEPS BY STATUS:
 - completed: Call miro_get_export_job_results to get download links
 - failed: Export failed; check board IDs and permissions
 
-FAILS WHEN: Not on Enterprise plan. Invalid org_id or job_id.
-
-VOICE-FRIENDLY: "Export 50% complete: 5 of 10 boards exported"`,
+FAILS WHEN: Not on Enterprise plan. Invalid org_id or job_id.`,
 	},
 	{
 		Name:        "miro_get_export_job_results",
@@ -150,9 +146,7 @@ PARAMETERS:
 
 RETURNS: Counts of created nodes/connectors/frames, all item IDs and view links, diagram dimensions. In grouped/framed mode, also returns container ID.
 
-FAILS WHEN: Invalid Mermaid syntax (returns line number and fix suggestion). Missing header (must start with flowchart/graph/sequenceDiagram). Input exceeds 50KB or 500 lines.
-
-VOICE-FRIENDLY: "Created flowchart with 6 shapes and 5 connectors"`,
+FAILS WHEN: Invalid Mermaid syntax (returns line number and fix suggestion). Missing header (must start with flowchart/graph/sequenceDiagram). Input exceeds 50KB or 500 lines.`,
 	},
 	{
 		Name:     "miro_list_diagrams",
@@ -173,9 +167,7 @@ PARAMETERS:
 
 RETURNS: Diagram items with IDs, titles, positions, sizes, and timestamps.
 
-RELATED: Use miro_get_diagram for a single diagram's details. Use miro_generate_diagram to draw a new diagram from Mermaid code (as shapes, not a native diagram item).
-
-VOICE-FRIENDLY: "Found 2 diagrams on the board"`,
+RELATED: Use miro_get_diagram for a single diagram's details. Use miro_generate_diagram to draw a new diagram from Mermaid code (as shapes, not a native diagram item).`,
 	},
 	{
 		Name:     "miro_get_diagram",
@@ -195,8 +187,6 @@ PARAMETERS:
 
 RETURNS: Diagram ID, title, position, size, parent frame ID, timestamps, and view link.
 
-RELATED: Use miro_list_diagrams to discover diagrams on a board.
-
-VOICE-FRIENDLY: "Diagram 'Architecture' is at position (100, 200), size 1200x700"`,
+RELATED: Use miro_list_diagrams to discover diagrams on a board.`,
 	},
 }

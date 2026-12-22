@@ -75,7 +75,7 @@ type ToolSpec struct {
 }
 
 // AllTools contains all registered Miro MCP tools, in registration order.
-// Tool descriptions are optimized for token efficiency and voice interaction.
+// Tool descriptions are optimized for token efficiency.
 // Each category lives in its own definitions_*.go file; keep this list in
 // the order agents should see the tools (discovery first).
 //

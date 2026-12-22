@@ -20,9 +20,7 @@ PARAMETERS:
 EXAMPLE:
 {"board_id": "uXjVN1234", "content": "# Sprint Goals\n- Ship v2.0\n- Fix critical bugs"}
 
-RELATED: Use miro_get_doc to read doc content. Use miro_delete_doc to remove. For URL-based documents, use miro_create_document instead.
-
-VOICE-FRIENDLY: "Created doc format item on board"`,
+RELATED: Use miro_get_doc to read doc content. Use miro_delete_doc to remove. For URL-based documents, use miro_create_document instead.`,
 	},
 	{
 		Name:     "miro_get_doc",
@@ -95,8 +93,6 @@ RETURNS: New item ID, old item ID, updated content, view link.
 
 RELATED: Use miro_get_doc to read before editing. Use miro_create_doc to create new documents.
 
-VOICE-FRIENDLY: "Updated document content"
-
 WARNING: Deletes the original doc item and recreates it, so the item gets a new ID and references to the old ID break.`,
 	},
 }
@@ -120,9 +116,7 @@ PARAMETERS:
 - limit: Max tables to return (default 10, max 50)
 - cursor: Pagination cursor from previous response
 
-RETURNS: Table items with IDs, positions, sizes, and timestamps.
-
-VOICE-FRIENDLY: "Found 3 tables on the board"`,
+RETURNS: Table items with IDs, positions, sizes, and timestamps.`,
 	},
 	{
 		Name:     "miro_get_table",
@@ -142,9 +136,7 @@ PARAMETERS:
 
 RETURNS: Table ID, position, size, parent frame ID, timestamps, and view link.
 
-RELATED: Use miro_list_tables to discover tables. Use miro_list_items with type "data_table_format" as an alternative.
-
-VOICE-FRIENDLY: "Table is at position (100, 200), size 400x300"`,
+RELATED: Use miro_list_tables to discover tables. Use miro_list_items with type "data_table_format" as an alternative.`,
 	},
 }
 
@@ -168,9 +160,7 @@ PARAMETERS:
 
 NOTE: The file must exist on the local filesystem. For remote images, use miro_create_image with a URL instead.
 
-RELATED: To upload a document file (pdf, docx, etc.), use miro_upload_document.
-
-VOICE-FRIENDLY: "Uploaded image 'screenshot.png' to board"`,
+RELATED: To upload a document file (pdf, docx, etc.), use miro_upload_document.`,
 	},
 
 	{
@@ -191,9 +181,7 @@ PARAMETERS:
 
 NOTE: The file must exist on the local filesystem. For remote documents, use miro_create_document with a URL instead.
 
-RELATED: To upload a local image instead, use miro_upload_image.
-
-VOICE-FRIENDLY: "Uploaded document 'report.pdf' to board"`,
+RELATED: To upload a local image instead, use miro_upload_image.`,
 	},
 }
 
@@ -221,8 +209,6 @@ NOTE: The item must already exist as an image. The file must exist on the local 
 
 RELATED: To create a new image from file, use miro_upload_image. To update metadata only, use miro_update_image.
 
-VOICE-FRIENDLY: "Replaced image file on item"
-
 WARNING: Replaces the existing image file; the previous file is not kept.`,
 	},
 	{
@@ -246,8 +232,6 @@ PARAMETERS:
 NOTE: The item must already exist as a document. The file must exist on the local filesystem.
 
 RELATED: To create a new document from file, use miro_upload_document. To update metadata only, use miro_update_document.
-
-VOICE-FRIENDLY: "Replaced document file on item"
 
 WARNING: Replaces the existing document file; the previous file is not kept.`,
 	},

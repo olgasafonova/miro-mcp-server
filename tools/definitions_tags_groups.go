@@ -3,13 +3,11 @@ package tools
 // Tag Tools
 var tagTools = []ToolSpec{
 	{
-		Name:     "miro_create_tag",
-		Method:   "CreateTag",
-		Title:    "Create Tag",
-		Category: "tags",
-		Description: `Create a tag on a Miro board. Colors: red, magenta, violet, blue, cyan, green, yellow, gray, light_green, dark_green, dark_blue, dark_gray, black.
-
-VOICE-FRIENDLY: "Created red tag 'Urgent'"`,
+		Name:        "miro_create_tag",
+		Method:      "CreateTag",
+		Title:       "Create Tag",
+		Category:    "tags",
+		Description: `Create a tag on a Miro board. Colors: red, magenta, violet, blue, cyan, green, yellow, gray, light_green, dark_green, dark_blue, dark_gray, black.`,
 	},
 	{
 		Name:     "miro_list_tags",
@@ -21,9 +19,7 @@ VOICE-FRIENDLY: "Created red tag 'Urgent'"`,
 
 PAGING: returns up to 50 tags per call. Check has_more and pass the returned offset to read the rest; total reports how many exist.
 
-USE WHEN: "show all tags", "what tags exist", "list labels", or before attaching a tag to get its ID
-
-VOICE-FRIENDLY: "Board has 8 tags: Urgent (red), Done (green), Review (blue)..."`,
+USE WHEN: "show all tags", "what tags exist", "list labels", or before attaching a tag to get its ID`,
 	},
 	{
 		Name:     "miro_attach_tag",
@@ -34,9 +30,7 @@ VOICE-FRIENDLY: "Board has 8 tags: Urgent (red), Done (green), Review (blue)..."
 
 USE WHEN: "tag this sticky as Urgent", "add the Done label", "mark this card with Priority"
 
-FAILS WHEN: tag_id doesn't exist on this board (list with miro_list_tags), item is not a sticky_note or card.
-
-VOICE-FRIENDLY: "Tagged sticky with 'Urgent'"`,
+FAILS WHEN: tag_id doesn't exist on this board (list with miro_list_tags), item is not a sticky_note or card.`,
 	},
 	{
 		Name:        "miro_detach_tag",
@@ -79,9 +73,7 @@ RELATED: For the reverse lookup (all items with a specific tag), use miro_get_it
 
 USE WHEN: "tag details", "what color is this tag", "show tag info"
 
-RETURNS: Tag ID, title, and color.
-
-VOICE-FRIENDLY: "Tag 'Urgent' is red"`,
+RETURNS: Tag ID, title, and color.`,
 	},
 	{
 		Name:        "miro_update_tag",
@@ -95,8 +87,6 @@ VOICE-FRIENDLY: "Tag 'Urgent' is red"`,
 USE WHEN: "rename this tag", "change tag color", "update tag to green"
 
 RETURNS: Confirmation with tag ID, updated title, and color.
-
-VOICE-FRIENDLY: "Updated tag to 'Done' with green color"
 
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
@@ -113,9 +103,7 @@ USE WHEN: "delete this tag", "remove tag from board", "get rid of tag X"
 
 WARNING: Cannot be undone. Use dry_run=true to preview first.
 
-RETURNS: Confirmation with deleted tag ID.
-
-VOICE-FRIENDLY: "Tag deleted successfully"`,
+RETURNS: Confirmation with deleted tag ID.`,
 	},
 }
 
@@ -130,9 +118,7 @@ var groupTools = []ToolSpec{
 
 USE WHEN: "group these items", "bundle items together", "make a group"
 
-RETURNS: Group ID and member item IDs.
-
-VOICE-FRIENDLY: "Grouped 4 items together"`,
+RETURNS: Group ID and member item IDs.`,
 	},
 	{
 		Name:     "miro_list_groups",
@@ -144,9 +130,7 @@ VOICE-FRIENDLY: "Grouped 4 items together"`,
 
 USE WHEN: "show all groups", "list groups on board", "what groups exist"
 
-RETURNS: Array of group IDs. Paginated via cursor.
-
-VOICE-FRIENDLY: "Found 3 groups on the board"`,
+RETURNS: Array of group IDs. Paginated via cursor.`,
 	},
 	{
 		Name:     "miro_get_group",
@@ -158,9 +142,7 @@ VOICE-FRIENDLY: "Found 3 groups on the board"`,
 
 USE WHEN: "group details", "what's in this group", "show group info"
 
-RETURNS: Group ID and member item IDs.
-
-VOICE-FRIENDLY: "This group contains 4 items"`,
+RETURNS: Group ID and member item IDs.`,
 	},
 	{
 		Name:     "miro_get_group_items",
@@ -172,9 +154,7 @@ VOICE-FRIENDLY: "This group contains 4 items"`,
 
 USE WHEN: "list items in this group", "what items are grouped together", "show group members"
 
-RETURNS: Array of items with IDs, types, and content.
-
-VOICE-FRIENDLY: "Group has 4 items: 2 stickies, 1 shape, 1 text"`,
+RETURNS: Array of items with IDs, types, and content.`,
 	},
 	{
 		Name:        "miro_update_group",
@@ -191,8 +171,6 @@ RETURNS: Group ID and updated member item IDs.
 
 FAILS WHEN: Fewer than 2 item IDs provided. Item IDs not found on the board.
 
-VOICE-FRIENDLY: "Updated group with 5 items"
-
 WARNING: Overwrites the fields you pass; their previous values are not kept.`,
 	},
 	{
@@ -208,9 +186,7 @@ USE WHEN: deleting a group OR ungrouping items. With delete_items=false (default
 
 WARNING: Deleting items (delete_items=true) cannot be undone. Use dry_run=true to preview first.
 
-RETURNS: Confirmation with deleted group ID.
-
-VOICE-FRIENDLY: "Group deleted, items ungrouped"`,
+RETURNS: Confirmation with deleted group ID.`,
 	},
 }
 
@@ -234,8 +210,6 @@ PARAMETERS:
 
 RETURNS: List of items with IDs, types, and content that have the specified tag.
 
-RELATED: Use miro_list_tags to get tag IDs. Use miro_get_item_tags for the reverse lookup (tags on a specific item). Use miro_attach_tag / miro_detach_tag to manage tag assignments.
-
-VOICE-FRIENDLY: "Found 7 items tagged 'Urgent'"`,
+RELATED: Use miro_list_tags to get tag IDs. Use miro_get_item_tags for the reverse lookup (tags on a specific item). Use miro_attach_tag / miro_detach_tag to manage tag assignments.`,
 	},
 }

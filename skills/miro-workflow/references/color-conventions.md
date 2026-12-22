@@ -16,7 +16,7 @@ Use the light pastel hex when the workflow names a role color for a frame:
 | Role color | Hex | Notes |
 |-----------|------|-------|
 | green (positive) | `#A6E5BB` | retro "Went Well", sprint "Done", story-map MVP |
-| pink (concern) | `#F5D0E8` | retro "Could Improve", sprint "In Review" |
+| pink (concern) | `#F5D0E8` | retro "Could Improve" |
 | blue (active) | `#A6CCF5` | retro "Action Items", sprint "In Progress", story-map activity headers |
 | yellow (neutral) | `#FFF8B4` | sprint "In Review" frame fill |
 | gray (inactive) | `#E6E6E6` | sprint "Backlog" frame fill |

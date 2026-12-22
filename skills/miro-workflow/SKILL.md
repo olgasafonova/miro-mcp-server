@@ -38,7 +38,7 @@ allowed-tools:
 
 # Miro Workflow Skill
 
-Compose Miro boards from natural-language requests using the `miro-mcp-server` tools. The MCP exposes 91 atomic tools; this skill is the map.
+Compose Miro boards from natural-language requests using the `miro-mcp-server` tools. The MCP exposes many single-purpose tools; this skill is the map.
 
 ---
 
@@ -149,7 +149,7 @@ Common errors when calling the miro-mcp-server tools, with cause and fix.
 | `401 Unauthorized` | `MIRO_ACCESS_TOKEN` missing or expired | Tell the user to set the env var; restart the MCP host |
 | `404 Not Found` on `board_id` | Wrong board ID, or board outside the user's team | Re-run `miro_list_boards` to confirm the ID; ask the user which team |
 | `429 Too Many Requests` | Too many tool calls in a short window | Use `miro_bulk_create` instead of individual calls; back off 5s and retry |
-| `400 Bad Request` on sticky create | Invalid `color` name or `parent_id` not found | Check color is one of: yellow, green, blue, pink, gray, orange, cyan; confirm parent frame exists before creating children |
+| `400 Bad Request` on sticky create | Invalid `color` name or `parent_id` not found | Check the color against the 16 names in the `miro_create_sticky` schema (listed in [color-conventions.md](references/color-conventions.md)); confirm parent frame exists before creating children |
 | Connector create fails with "item not found" | The connector call ran before the item existed, or the item failed in the bulk call and its ID was taken from the wrong position | Create items, read the returned `item_ids` and `failed_items`, then create connectors in a second pass |
 | Sticky text shows "..." (truncated) | Text exceeds Miro's ~280 char limit | Split the content into multiple stickies; keep each under 280 chars |
 | Frame title doesn't appear | `title` was passed as empty string | Always provide a title; Miro renders the title bar regardless |
@@ -234,7 +234,7 @@ If the user explicitly fires `/create-retrospective`, defer to the prompt. The s
 - Use canvas-absolute coordinates for items inside frames.
 - Create connectors before the items they connect exist.
 - Match bulk-create IDs to items without reading `failed_items` first.
-- Fire 91 tool calls when 5 will do.
+- Fire dozens of tool calls when 5 will do.
 
 ---
 

@@ -19,7 +19,7 @@ Use this workflow when the user says:
    - What Went Well: `(x=0, y=0, width=800, height=600, color="#A6E5BB")` (light green)
    - What Could Improve: `(x=850, y=0, ..., color="#F5D0E8")` (light pink)
    - Action Items: `(x=1700, y=0, ..., color="#A6CCF5")` (light blue)
-   Frame `color` parameter takes a CSS hex string (Miro API rejects named colors for frames). See [../references/color-conventions.md](../references/color-conventions.md) for the hex palette.
+   Use the pastel hex values for frame `color`; a base color name also works but gives a saturated fill. See [../references/color-conventions.md](../references/color-conventions.md) for the hex palette.
    Collect frame IDs.
 5. **`miro_bulk_create`** for starter stickies (parented to the matching frame). Sticky `color` accepts named values (`light_green`, `light_pink`, `yellow`).
    - What Went Well: 2 `light_green` stickies, e.g., "Team collaboration was excellent", "Shipped on time".

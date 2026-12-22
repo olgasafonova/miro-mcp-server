@@ -131,7 +131,7 @@ These come up often. Avoid them.
 
 1. **Stickies floating outside frames.** Always pass `parent_id` (the frame ID) when creating stickies inside a column. Otherwise the sticky lands at canvas root and looks orphaned.
 2. **Wrong coordinate origin for parented items.** When `parent_id` is set, coordinates are **frame-relative** (NOT canvas-absolute). The frame's **top-left** is `(0, 0)` and the **item's CENTER** is placed at the given `(x, y)`. So for an 800×600 frame, a sticky at `(40, 40)` will overflow the frame's left and top edges by ~half the sticky's size. To stay fully inside an 800×600 frame: `x ∈ [100, 700]`, `y ∈ [114, 486]`. Center horizontally at `x = 400`.
-3. **Frame `color` requires CSS hex, not a named color.** The Miro API returns `2.0703 invalid hex string` for named colors (`"green"`, `"blue"`, etc.) on frames. Pass hex like `"#A6E5BB"`. Stickies, in contrast, accept named values like `"light_green"`, `"yellow"`, `"light_pink"`. See [color-conventions.md](references/color-conventions.md) for the named→hex translation table.
+3. **Sticky color names on frames.** For a frame `color`, pass the pastel hex like `"#A6E5BB"`. A base color name (`"green"`, `"blue"`, `"gray"`) also works, but the server turns it into a saturated hex (`"green"` becomes `#008000`), which is too dark behind stickies. Sticky-only names like `"light_green"` or `"light_pink"` are refused on frames. See [color-conventions.md](references/color-conventions.md) for the pastel table.
 4. **Missing `board_id`.** Every create/update call needs it. Re-confirm after `miro_create_board`.
 5. **Sticky text > 280 chars.** Miro truncates. Break into multiple stickies if longer.
 6. **Hand-rolled flowchart connectors with raw shapes.** Use `miro_create_flowchart_shape` (auto-sized for diagrams) instead of `miro_create_shape` when building flowcharts.
@@ -182,7 +182,7 @@ Centered above the first frame. Always present.
 ```
 miro_create_frame(board_id, title="<Column>", x=N*850, y=0, width=800, height=600, color="#A6E5BB")
 ```
-N is the column index (0, 1, 2, ...). 850 = 800 frame + 50 gap. Frame `color` is a CSS hex string per anti-pattern #3 above; see [color-conventions.md](references/color-conventions.md) for the named-to-hex translation table.
+N is the column index (0, 1, 2, ...). 850 = 800 frame + 50 gap. Frame `color` uses the pastel hex per anti-pattern #3 above; see [color-conventions.md](references/color-conventions.md) for the pastel table.
 
 ### Stickies inside a frame
 ```

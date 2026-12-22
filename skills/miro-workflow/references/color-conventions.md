@@ -4,10 +4,10 @@ Sticky-note and frame colors carry meaning. The conventions below match the valu
 
 ## Two color vocabularies
 
-The Miro API uses **different color formats** for stickies vs. frames. Mixing them up causes silent rendering bugs (stickies) or hard API errors (frames):
+The Miro API uses **different color formats** for stickies vs. frames. Mixing them up gives the wrong shade or a refused call:
 
 - **Stickies** (`miro_create_sticky`, `miro_bulk_create` with `type: "sticky_note"`): pass a **named** color string. Valid: `yellow`, `light_yellow`, `light_green`, `green`, `dark_green`, `cyan`, `light_pink`, `pink`, `violet`, `red`, `light_blue`, `blue`, `dark_blue`, `gray`, `orange`, `black`.
-- **Frames** (`miro_create_frame`): pass a **CSS hex** string for the `color` parameter (the field is `style.fillColor` in the Miro REST API). Named values are rejected with `2.0703 invalid hex string`.
+- **Frames** (`miro_create_frame`): pass a **CSS hex** string for the `color` parameter (the field is `style.fillColor` in the Miro REST API). Base names (`green`, `blue`, `gray`, `yellow`, `pink`, `orange`, `cyan`) also work: the server turns them into saturated hex (`green` becomes `#008000`), darker than the pastels below. Sticky-only names (`light_green`, `light_pink`, `dark_blue`) are refused.
 
 ### Named → hex translation (for frame fills)
 

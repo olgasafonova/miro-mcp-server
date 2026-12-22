@@ -15,7 +15,7 @@ Use this workflow when the user says:
 1. **Pre-flight.** `miro_list_boards` to confirm the workspace; if the user named an existing board, get its ID. Otherwise:
 2. **`miro_create_board`** with `name = "<board_name>"`. Save `board_id`.
 3. **`miro_create_text`** at `(x=1275, y=-100, font_size=48)` with `content = "Sprint <N> Planning"`. The title.
-4. **`miro_create_frame`** four times (`miro_bulk_create` does not create frames). Frame `color` is a CSS hex string (Miro API rejects named colors for frames):
+4. **`miro_create_frame`** four times (`miro_bulk_create` does not create frames). Use the pastel hex values below for frame `color`; a base color name also works but gives a saturated fill:
    - Backlog: `(x=0, y=0, width=800, height=600, color="#E6E6E6")` (light gray)
    - In Progress: `(x=850, y=0, ..., color="#A6CCF5")` (light blue)
    - In Review: `(x=1700, y=0, ..., color="#FFF8B4")` (light yellow)

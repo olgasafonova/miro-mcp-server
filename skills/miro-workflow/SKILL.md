@@ -105,7 +105,7 @@ Full math in [spatial-defaults.md](references/spatial-defaults.md). Quick refere
 | Connector | n/a | uses item IDs, not coords |
 | Title text | font_size: 48 | 100px above first frame |
 
-Origin (0, 0) is top-left in the board; the first frame sits at (0, 0) and successive frames stack to the right at `x = previous_x + 800 + 50`.
+`(0, 0)` is the center point of the board, and an item's `(x, y)` is where its own center goes. So the first frame is centered on `(0, 0)` and successive frames stack to the right at `x = previous_x + 800 + 50`.
 
 ---
 

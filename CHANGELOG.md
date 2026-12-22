@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`miro_create_sticky` no longer says x=0 is the canvas left.** Miro's REST API puts `x: 0`, `y: 0` at the center point of the board, and an item's position is its own center. The `x` argument text and the `miro-workflow` skill said "canvas left" and "top-left". Checked against Miro's OpenAPI spec and developers.miro.com/docs/boards on 22-12-2026. No behaviour changed.
 - **Bulk create survives an empty 403.** Miro sometimes refuses a request with a 403 that has no error details when many arrive quickly. The client now retries those, and `miro_bulk_create` repeats the whole batch up to twice, 5 seconds apart. A 403 with Miro's own error details is a real permission failure and is still reported at once.
 - **`miro_search_board` finds text in card and app card descriptions.** Cards keep their body text in `data.description`, which search never read, so a word that appeared only there came back as "No items found". Search now matches the description too; a match's `content` is still the card title (or the description for an untitled card), and its `snippet` comes from the field that matched. Card titles were already searched. Thanks to David Laing (@mrdavidlaing), who fixed this in a fork.
 

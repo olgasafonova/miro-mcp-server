@@ -4,7 +4,7 @@ Shared coordinate, size, and layout math for the Miro workflows. Pulled directly
 
 ## Coordinate system
 
-- Origin `(0, 0)` is the canvas top-left for items at canvas root.
+- For items at canvas root, `(0, 0)` is the center point of the board (Miro REST API: "The center point of the board has `x: 0` and `y: 0` coordinates"). A frame created at `(0, 0)` is centered there, so an 800×600 frame spans x from -400 to 400.
 - Inside a frame, `(0, 0)` is the **frame's top-left** corner. Always pass `parent_id` (the frame ID) when placing an item inside a frame, then use frame-relative coordinates.
 - The item's **center** is placed at the given `(x, y)`. So for a 199×228 sticky inside an 800×600 frame, valid placement keeping the item fully inside: `x ∈ [100, 700]`, `y ∈ [114, 486]`. To center horizontally, use `x = W/2`.
 - Y increases downward.

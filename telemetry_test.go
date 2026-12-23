@@ -248,8 +248,9 @@ func TestSetupTelemetry_FlushGivesUpOnASilentCollector(t *testing.T) {
 	}
 }
 
-// startServer runs the real server process in stdio mode and connects to it.
-func startServer(t *testing.T, collector string) (*exec.Cmd, *mcp.ClientSession) {
+// startServer runs the real server process in stdio mode with the given
+// NAME=value settings, and connects to it.
+func startServer(t *testing.T, settings ...string) (*exec.Cmd, *mcp.ClientSession) {
 	t.Helper()
 
 	// The deadline also ends a server that ignores its stop signal.
@@ -258,7 +259,7 @@ func startServer(t *testing.T, collector string) (*exec.Cmd, *mcp.ClientSession)
 
 	command := exec.CommandContext(ctx, os.Args[0])
 	// Nothing else from this machine: no Miro token, no real home folder.
-	command.Env = []string{runAsServer + "=1", "HOME=" + t.TempDir(), "OTEL_EXPORTER_OTLP_ENDPOINT=" + collector}
+	command.Env = append([]string{runAsServer + "=1", "HOME=" + t.TempDir()}, settings...)
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "1.0"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: command}, nil)
@@ -294,7 +295,7 @@ func TestServer_SendsTelemetryBeforeItExits(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			sink := newOTLPSink(t)
-			command, session := startServer(t, sink.server.URL)
+			command, session := startServer(t, "OTEL_EXPORTER_OTLP_ENDPOINT="+sink.server.URL)
 
 			// This tool searches the server's own tool list, without a network.
 			if _, err := session.CallTool(t.Context(), &mcp.CallToolParams{

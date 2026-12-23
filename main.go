@@ -178,6 +178,11 @@ func validateMiroToken(client *miro.Client, config *miro.Config, logger *slog.Lo
 
 // initAuditLogger initializes the audit logger, falling back to in-memory on failure.
 func initAuditLogger(logger *slog.Logger) audit.Logger {
+	// CONFIG.md named this variable until 23-12-2026, but nothing ever read it.
+	if os.Getenv("MIRO_AUDIT_FILE") != "" {
+		logger.Warn("MIRO_AUDIT_FILE has no effect: set MIRO_AUDIT_PATH to a folder to keep the audit log on disk")
+	}
+
 	auditConfig := audit.LoadConfigFromEnv()
 	auditLogger, err := audit.NewLogger(auditConfig)
 	if err != nil {

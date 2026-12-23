@@ -19,8 +19,10 @@ Complete configuration guide for Miro MCP Server.
 | `MIRO_TEAM_ID` | - | Filter boards to a specific team |
 | `MIRO_TIMEOUT` | `30s` | Request timeout (e.g., `10s`, `1m`) |
 | `MIRO_LOG_LEVEL` | `info` | Log level: `debug`, `info`, `warn`, `error` |
-| `MIRO_AUDIT_FILE` | - | Path to audit log file (enables file logging) |
-| `MIRO_AUDIT_MAX_SIZE` | `10MB` | Max size before log rotation |
+| `MIRO_AUDIT_PATH` | - | Folder for the audit log. Without it, the log is kept in memory and is gone when the server stops. |
+| `MIRO_AUDIT_MAX_SIZE` | `100M` | Size at which a new audit file is started, such as `500K`, `50M` or `1G` |
+| `MIRO_AUDIT_RETENTION` | `30d` | Age in days at which audit files are deleted |
+| `MIRO_AUDIT_BUFFER_SIZE` | `0` | Number of records to collect before writing them. `0` writes each one at once. With more, the records still waiting are lost when a client stops the server with a signal. |
 | `MIRO_SHARE_ALLOWED_DOMAINS` | *(see note)* | Comma-separated email domains permitted to receive `miro_share_board` invitations. Example: `tietoevry.com,tieto.com`. **Fail-closed:** when this var is unset, the server falls back to the authenticated user's own email domain. If neither is available, all sharing is blocked. |
 | `MIRO_TOOLS_PROFILE` | `full` | Tool surface to expose. `full` registers all 110 tools (preserves prior behavior). `essentials` registers only the `miro_tool_search` discovery meta-tool plus 14 high-frequency tools (boards, list/find, sticky/text/frame/connector creation, list/get/update/delete items), 15 in all, and only those can be called. `miro_tool_search` lists matches from the full set so an agent can see what else exists; calling one of them needs `full`. Useful when token cost matters and the client doesn't have its own tool-search support. Unknown values fall back to `full` with a warning. |
 | `POSTHOG_PROJECT_TOKEN` | - | PostHog project token. Turns on usage analytics; unset or blank means nothing is sent. What the events hold: [README](README.md#usage-analytics-off-by-default). |
@@ -330,9 +332,11 @@ Track all MCP tool executions for debugging or compliance.
 ### Enable File Logging
 
 ```bash
-export MIRO_AUDIT_FILE="/var/log/miro-mcp/audit.jsonl"
+export MIRO_AUDIT_PATH="/var/log/miro-mcp"
 miro-mcp-server
 ```
+
+The server creates the folder if needed and starts a new `audit-<time>.jsonl` file each time it runs. Every record is written before the tool's answer goes out, so none are lost when the server is stopped or killed. Audit files older than 30 days are deleted; other files in the folder are left alone.
 
 ### Log Format
 

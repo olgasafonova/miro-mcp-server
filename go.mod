@@ -6,7 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/olgasafonova/mcp-cache-go v0.1.0
-	github.com/olgasafonova/mcp-otel-go v0.3.1
+	github.com/olgasafonova/mcp-otel-go v0.4.0
 	github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0
 	github.com/posthog/posthog-go/v2 v2.23.0
 )
@@ -17,8 +17,8 @@ require (
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
-	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
 

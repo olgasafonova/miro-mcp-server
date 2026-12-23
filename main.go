@@ -3,9 +3,11 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"log/slog"
 	"os"
@@ -126,19 +128,32 @@ func parseFlags() runtimeFlags {
 	verbose := flag.Bool("verbose", false, "Enable verbose debug logging")
 	flag.Parse()
 
-	// stdout is reserved for MCP protocol in stdio mode; logs go to stderr.
-	logLevel := slog.LevelInfo
-	if *verbose {
-		logLevel = slog.LevelDebug
-	}
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel}))
-
 	return runtimeFlags{
 		httpAddr:    *httpAddr,
 		bearerToken: *bearerToken,
 		verbose:     *verbose,
-		logger:      logger,
+		// stdout is reserved for MCP protocol in stdio mode; logs go to stderr.
+		logger: newLogger(os.Stderr, *verbose, os.Getenv("MIRO_LOG_LEVEL")),
 	}
+}
+
+// newLogger builds a logger for the given MIRO_LOG_LEVEL value. An empty value
+// means info, and so does an unknown one, with a warning. The -verbose flag
+// means debug, whatever the value is.
+func newLogger(output io.Writer, verbose bool, setting string) *slog.Logger {
+	if verbose {
+		setting = "debug"
+	}
+
+	level := slog.LevelInfo
+	err := level.UnmarshalText([]byte(cmp.Or(setting, "info")))
+	logger := slog.New(slog.NewTextHandler(output, &slog.HandlerOptions{Level: level}))
+	if err != nil {
+		logger.Warn("Unknown MIRO_LOG_LEVEL; falling back to info",
+			"value", setting,
+			"valid", []string{"debug", "info", "warn", "error"})
+	}
+	return logger
 }
 
 // loadMiroConfig loads the miro config and validates it when a token is present.

@@ -18,7 +18,7 @@ Complete configuration guide for Miro MCP Server.
 |----------|---------|-------------|
 | `MIRO_TEAM_ID` | - | Filter boards to a specific team |
 | `MIRO_TIMEOUT` | `30s` | Request timeout (e.g., `10s`, `1m`) |
-| `MIRO_LOG_LEVEL` | `info` | Log level: `debug`, `info`, `warn`, `error` |
+| `MIRO_LOG_LEVEL` | `info` | Log level: `debug`, `info`, `warn`, `error`. Unknown values fall back to `info` with a warning. The `-verbose` flag means `debug`, whatever this says. |
 | `MIRO_AUDIT_PATH` | - | Folder for the audit log. Without it, the log is kept in memory and is gone when the server stops. |
 | `MIRO_AUDIT_MAX_SIZE` | `100M` | Size at which a new audit file is started, such as `500K`, `50M` or `1G` |
 | `MIRO_AUDIT_RETENTION` | `30d` | Age in days at which audit files are deleted |

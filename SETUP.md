@@ -451,7 +451,7 @@ Set log level for verbose output:
 
 ```bash
 # More verbose output
-MIRO_ACCESS_TOKEN=your-token miro-mcp-server 2>&1 | tee debug.log
+MIRO_LOG_LEVEL=debug MIRO_ACCESS_TOKEN=your-token miro-mcp-server 2>&1 | tee debug.log
 ```
 
 ### HTTP Mode Testing

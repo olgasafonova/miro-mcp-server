@@ -25,7 +25,7 @@ import (
 
 const (
 	ServerName    = "miro-mcp-server"
-	ServerVersion = "1.25.1"
+	ServerVersion = "1.26.0"
 )
 
 // SEP-2549 cache hints. Two tiers, split by what actually changes underneath.

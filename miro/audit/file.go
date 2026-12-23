@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -70,8 +71,12 @@ func (l *FileLogger) Log(ctx context.Context, event Event) error {
 		return nil
 	}
 
-	// Write immediately if not buffering
-	return l.writeEvent(event)
+	// Write immediately if not buffering. Without the Flush the record would
+	// wait in l.writer, and be lost if the server is killed.
+	if err := l.writeEvent(event); err != nil {
+		return err
+	}
+	return l.writer.Flush()
 }
 
 // writeEvent writes a single event to the current log file.
@@ -138,7 +143,13 @@ func (l *FileLogger) rotateFile() error {
 	return nil
 }
 
-// cleanupOldFiles removes log files older than the retention period.
+// isLogFile reports whether name is one that rotateFile creates.
+func isLogFile(name string) bool {
+	return strings.HasPrefix(name, "audit-") && strings.HasSuffix(name, ".jsonl")
+}
+
+// cleanupOldFiles removes log files older than the retention period. The user
+// picks the folder and may keep other files there, so those are left alone.
 func (l *FileLogger) cleanupOldFiles() {
 	if l.config.RetentionDays <= 0 {
 		return
@@ -152,7 +163,7 @@ func (l *FileLogger) cleanupOldFiles() {
 	}
 
 	for _, entry := range entries {
-		if entry.IsDir() {
+		if entry.IsDir() || !isLogFile(entry.Name()) {
 			continue
 		}
 

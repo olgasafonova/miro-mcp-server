@@ -32,7 +32,13 @@ func newFileTestLogger(t *testing.T, config Config) *FileLogger {
 // writeOldAuditFile drops a 60-day-old audit file into dir and returns its path.
 func writeOldAuditFile(t *testing.T, dir string) string {
 	t.Helper()
-	oldFile := filepath.Join(dir, "audit-2020-01-01T00-00-00.jsonl")
+	return writeOldFile(t, dir, "audit-2020-01-01T00-00-00.jsonl")
+}
+
+// writeOldFile drops a 60-day-old file into dir and returns its path.
+func writeOldFile(t *testing.T, dir, name string) string {
+	t.Helper()
+	oldFile := filepath.Join(dir, name)
 	os.WriteFile(oldFile, []byte("{}"), 0600)
 	// Set modification time to 60 days ago
 	oldTime := time.Now().AddDate(0, 0, -60)
@@ -386,4 +392,49 @@ func TestFileLogger_FlushLockedWithError(t *testing.T) {
 	_ = logger.Flush(context.Background())
 	// May or may not error depending on buffering state
 	// Just verify no panic occurs
+}
+
+func TestFileLogger_DefaultWritesEachEventAtOnce(t *testing.T) {
+	config := DefaultConfig()
+	config.Path = t.TempDir()
+	logger := newFileTestLogger(t, config)
+	defer logger.Close()
+
+	if err := logger.Log(context.Background(), Event{ID: "evt-1", Tool: "test"}); err != nil {
+		t.Fatalf("logging: %v", err)
+	}
+
+	// Read without Flush or Close, because a killed server calls neither.
+	saved, err := os.ReadFile(logger.filePath)
+	if err != nil {
+		t.Fatalf("reading the log file: %v", err)
+	}
+	if !strings.Contains(string(saved), "evt-1") || !strings.HasSuffix(string(saved), "\n") {
+		t.Errorf("log file holds %q, want the whole record", saved)
+	}
+}
+
+func TestFileLogger_CleanupLeavesOtherFilesAlone(t *testing.T) {
+	dir := t.TempDir()
+	oldLog := writeOldAuditFile(t, dir)
+	others := []string{
+		writeOldFile(t, dir, "notes.txt"),
+		writeOldFile(t, dir, "audit-report.pdf"),
+		writeOldFile(t, dir, "events.jsonl"),
+	}
+
+	config := fileTestConfig(dir)
+	config.RetentionDays = 30
+	logger := newFileTestLogger(t, config)
+	defer logger.Close()
+	logger.cleanupOldFiles()
+
+	if _, err := os.Stat(oldLog); !os.IsNotExist(err) {
+		t.Error("the old audit file was not deleted")
+	}
+	for _, path := range others {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("%s was deleted, but the logger did not write it", filepath.Base(path))
+		}
+	}
 }

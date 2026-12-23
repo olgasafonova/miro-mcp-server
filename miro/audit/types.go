@@ -141,7 +141,8 @@ type Config struct {
 	MaxSizeBytes int64
 
 	// BufferSize is the number of events to buffer before flushing.
-	// 0 means flush immediately (synchronous).
+	// 0 means flush immediately (synchronous). With a buffer, the events still
+	// in it are lost when a client stops the server with a signal.
 	BufferSize int
 
 	// SanitizeInput determines whether to redact sensitive input fields.
@@ -155,7 +156,7 @@ func DefaultConfig() Config {
 		Path:          "", // In-memory if empty
 		RetentionDays: 30,
 		MaxSizeBytes:  100 * 1024 * 1024, // 100 MB
-		BufferSize:    100,
+		BufferSize:    0,                 // An audit log must not lose events
 		SanitizeInput: true,
 	}
 }

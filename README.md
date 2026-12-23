@@ -456,9 +456,9 @@ sequenceDiagram
 | Feature | This Server | TypeScript alternatives |
 |---------|-------------|------------------------|
 | **Runtime** | Single binary | Requires Node.js |
-| **Size** | ~14MB | 100MB+ with node_modules |
+| **Size** | ~27MB | 100MB+ with node_modules |
 | **Startup** | ~50ms | 500ms-2s |
-| **Memory** | ~10MB idle | ~50MB idle |
+| **Memory** | ~30MB idle | ~50MB idle |
 | **Diagram generation** | Built-in Mermaid parser | AI-based |
 | **Rate limiting** | Automatic with backoff | Manual |
 | **Caching** | 2-minute TTL | None |
@@ -509,7 +509,7 @@ The September drop is a consolidation rather than attrition. Every one of the si
 | **Rate limiting** | Adaptive | N/A (hosted) |
 | **Caching** | Built-in (2min TTL) | N/A |
 | **Metrics** | Prometheus | No |
-| **OpenTelemetry** | Built-in ([mcp-otel-go](https://github.com/olgasafonova/mcp-otel-go), [OTel Registry](https://opentelemetry.io/ecosystem/registry/?language=go&search=mcp)) | No |
+| **OpenTelemetry** | Traces and metrics to your own collector, [off by default](#opentelemetry-export-off-by-default) ([mcp-otel-go](https://github.com/olgasafonova/mcp-otel-go), [OTel Registry](https://opentelemetry.io/ecosystem/registry/?language=go&search=mcp)) | No |
 
 **Where the differences come from.** Spaces, sections and canvas-SVG have no endpoints in the [public REST API v2](https://developers.miro.com/reference/api-reference) — checked 13-08-2026 against the 114-path OpenAPI spec tracked in `api-tracking/`, and re-checked by probing the live API, since the spec omits endpoints Miro does ship. Those run on Miro-internal APIs. The reverse also holds: mindmaps, tags, groups, connectors and export are public REST surfaces the official server has not wrapped.
 
@@ -531,7 +531,7 @@ Both can coexist — use different MCP server names in your config.
 - **Parallel bulk ops:** Creates items concurrently
 - **Token validation:** Fails fast on startup with clear error
 - **Transient error retry:** Auto-retries 502/503/504 with backoff
-- **OpenTelemetry:** Built-in tracing and metrics via [mcp-otel-go](https://github.com/olgasafonova/mcp-otel-go) ([OTel Registry](https://opentelemetry.io/ecosystem/registry/?language=go&search=mcp))
+- **OpenTelemetry:** Traces and metrics, [sent only when you switch it on](#opentelemetry-export-off-by-default), via [mcp-otel-go](https://github.com/olgasafonova/mcp-otel-go) ([OTel Registry](https://opentelemetry.io/ecosystem/registry/?language=go&search=mcp))
 
 See [PERFORMANCE.md](PERFORMANCE.md) for optimization tips and benchmarks.
 
@@ -555,6 +555,39 @@ Tool arguments, tool results and error text are never sent, because they can hol
 |----------|---------|-------------|
 | `POSTHOG_PROJECT_TOKEN` | - | PostHog project token. Unset or blank means no analytics. |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog ingestion host. Use `https://eu.i.posthog.com` for an EU project. |
+
+---
+
+## OpenTelemetry Export (off by default)
+
+The server can send traces and metrics to an [OpenTelemetry](https://opentelemetry.io) collector that you choose. It sends nothing unless you set `OTEL_EXPORTER_OTLP_ENDPOINT`:
+
+```bash
+claude mcp add miro -e MIRO_ACCESS_TOKEN=your-token -e OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 -- miro-mcp-server
+```
+
+Set it on the server itself, as above. Claude Code [does not pass its own `OTEL_*` variables](https://code.claude.com/docs/en/monitoring-usage) on to MCP servers.
+
+Each request and notification from the client becomes one span, and a histogram counts them and their duration. They hold:
+
+- the MCP method and the name of the tool or prompt; for a resource only `miro://`, without the board ID
+- when it started, how long it took, whether it failed, and the error's type or code
+- the client's trace ID, if the client sends one, so that the spans join its trace
+- this server's name and version, the telemetry library's name and version, and a random ID for each server process
+
+Tool arguments, tool results and error text are never sent, because they can hold board content. `telemetry_test.go` checks that, and that nothing is sent by default, against a local stand-in for a collector.
+
+When the server stops, it first sends what is still waiting. A collector that does not answer delays the stop by at most 2 seconds.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | - | The collector's HTTP address, usually port 4318. Unset or blank means no export. OTLP over gRPC, usually port 4317, is not supported. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | - | Headers to add, such as an API key: `x-api-key=abc123`. |
+| `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` | `otlp` | `none` switches one of the two off. Jaeger, for example, takes only traces. |
+| `OTEL_SERVICE_NAME` | `miro-mcp-server` | The name shown in your tracing tool. |
+| `OTEL_SDK_DISABLED` | `false` | `true` switches the export off. |
+
+The other [standard OTLP variables](https://opentelemetry.io/docs/specs/otel/protocol/exporter/), for timeouts, certificates and compression, work too.
 
 ---
 

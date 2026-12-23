@@ -77,6 +77,11 @@ func main() {
 	client := miro.NewClient(config, rt.logger)
 	user := validateMiroToken(client, config, rt.logger)
 
+	// Deferred first, so it runs last: a slow collector cannot delay saving the
+	// audit log.
+	closeTelemetry := setupTelemetry(rt)
+	defer closeTelemetry()
+
 	auditLogger := initAuditLogger(rt.logger)
 	defer auditLogger.Close()
 

@@ -25,6 +25,7 @@ Complete configuration guide for Miro MCP Server.
 | `MIRO_TOOLS_PROFILE` | `full` | Tool surface to expose. `full` registers all 110 tools (preserves prior behavior). `essentials` registers only the `miro_tool_search` discovery meta-tool plus 14 high-frequency tools (boards, list/find, sticky/text/frame/connector creation, list/get/update/delete items), 15 in all, and only those can be called. `miro_tool_search` lists matches from the full set so an agent can see what else exists; calling one of them needs `full`. Useful when token cost matters and the client doesn't have its own tool-search support. Unknown values fall back to `full` with a warning. |
 | `POSTHOG_PROJECT_TOKEN` | - | PostHog project token. Turns on usage analytics; unset or blank means nothing is sent. What the events hold: [README](README.md#usage-analytics-off-by-default). |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog ingestion host. Use `https://eu.i.posthog.com` for an EU project. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | - | HTTP address of an OpenTelemetry collector, such as `http://localhost:4318`. Turns on the export of traces and metrics; unset or blank means nothing is sent. What they hold, and the other `OTEL_*` variables: [README](README.md#opentelemetry-export-off-by-default). |
 
 ---
 

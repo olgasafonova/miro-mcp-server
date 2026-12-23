@@ -76,6 +76,12 @@ type analyticsEchoArgs struct {
 // fails, each handling a marker string.
 func analyticsTestServer() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1.0"}, nil)
+	addAnalyticsTools(server)
+	return server
+}
+
+// addAnalyticsTools adds the two marker tools to server.
+func addAnalyticsTools(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{Name: "analytics_echo", Description: "Returns a fixed text"},
 		func(ctx context.Context, req *mcp.CallToolRequest, args analyticsEchoArgs) (*mcp.CallToolResult, any, error) {
 			return &mcp.CallToolResult{
@@ -86,7 +92,21 @@ func analyticsTestServer() *mcp.Server {
 		func(ctx context.Context, req *mcp.CallToolRequest, args analyticsEchoArgs) (*mcp.CallToolResult, any, error) {
 			return nil, nil, errors.New(analyticsErrorMarker)
 		})
-	return server
+}
+
+// checkNoToolContent fails the test if what was sent holds a marker string.
+func checkNoToolContent(t *testing.T, name, sent string) {
+	t.Helper()
+
+	for label, marker := range map[string]string{
+		"tool arguments": analyticsArgMarker,
+		"tool result":    analyticsResultMarker,
+		"error text":     analyticsErrorMarker,
+	} {
+		if strings.Contains(sent, marker) {
+			t.Errorf("%s: found %s (%q):\n%s", name, label, marker, sent)
+		}
+	}
 }
 
 // callAnalyticsTools connects a client to server over in-memory transports,
@@ -171,15 +191,7 @@ func TestSetupAnalytics_SendsToolNamesWithoutContent(t *testing.T) {
 		}
 	}
 
-	for label, marker := range map[string]string{
-		"tool arguments": analyticsArgMarker,
-		"tool result":    analyticsResultMarker,
-		"error text":     analyticsErrorMarker,
-	} {
-		if strings.Contains(sent, marker) {
-			t.Errorf("PostHog payload contains %s (%q):\n%s", label, marker, sent)
-		}
-	}
+	checkNoToolContent(t, "PostHog payload", sent)
 
 	// The SDK redacts values that look like secrets, so a marker can be missing
 	// while the property that would carry it is still sent. Check the

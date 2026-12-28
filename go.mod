@@ -7,8 +7,8 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/olgasafonova/mcp-cache-go v0.1.0
 	github.com/olgasafonova/mcp-otel-go v0.4.0
-	github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0
-	github.com/posthog/posthog-go/v2 v2.23.0
+	github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1
+	github.com/posthog/posthog-go/v2 v2.24.1
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.48.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0
 	go.opentelemetry.io/otel/sdk/metric v1.48.0

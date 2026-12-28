@@ -35,10 +35,10 @@ github.com/olgasafonova/mcp-otel-go v0.4.0 h1:keTOTrnQ/QrQDEBIqEdkIyYZUD0DbHCMIN
 github.com/olgasafonova/mcp-otel-go v0.4.0/go.mod h1:LPFm89UqSfY5sTbibmKrkoVniIe1aGcCt4Gd67heH64=
 github.com/olgasafonova/mcp-servercard-go v0.3.0 h1:v2ptLFSSw0434nBZp5yI4Ya1xHajUE8gy2etkKQ531Y=
 github.com/olgasafonova/mcp-servercard-go v0.3.0/go.mod h1:Xdp3NlQ7vH3W2nwJY1IX54lo639PmLBBxbC+Hwvj6Ig=
-github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0 h1:X1EOXNhK1LcCs5M8Dvpn4cZAO5D9Rn16gTRYmi+il9g=
-github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0/go.mod h1:V/3t+JHg7BsO73DEZ1L+j1fcVdzBGb3LoZoWBN4RxF0=
-github.com/posthog/posthog-go/v2 v2.23.0 h1:6BOsh3kGc+alf7dmjnzrBwXEKtUtIRZBPnaw3jNEluw=
-github.com/posthog/posthog-go/v2 v2.23.0/go.mod h1:mW0JGRZVYAjRA7Mv6gVmVxoLOXA8SrtsC4BwaSWOUc0=
+github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1 h1:xhHO7yLeBuQQVML/2XdNoFEeYkzJjSZ4wKT9n8Cfdrs=
+github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1/go.mod h1:b/igoWFZLcT/CMHtKW+xVpkV51uuqXYWQubGu63ATBw=
+github.com/posthog/posthog-go/v2 v2.24.1 h1:xggaQr3RE8kV5EBkPOY9/ik8XW7+AzcRE2w3LhpSyG8=
+github.com/posthog/posthog-go/v2 v2.24.1/go.mod h1:mW0JGRZVYAjRA7Mv6gVmVxoLOXA8SrtsC4BwaSWOUc0=
 github.com/segmentio/asm v1.1.3 h1:WM03sfUOENvvKexOLp+pCqgb/WDjsi7EK8gIsICtzhc=
 github.com/segmentio/asm v1.1.3/go.mod h1:Ld3L4ZXGNcSLRg4JBsZ3//1+f/TjYl0Mzen/DQy1EJg=
 github.com/segmentio/encoding v0.5.4 h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfvNt0=

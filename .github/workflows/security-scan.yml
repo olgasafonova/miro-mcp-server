@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
 
       - name: Run HOL AI Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@55148b9131951047ad3f994cd1948cf194bc3e20 # v1.2.828
+        uses: hashgraph-online/ai-plugin-scanner-action@cf717ffec0a5509f8d7e0b3aff2d7002cb804c01 # v1.2.830
         with:
           plugin_dir: "."
           min_score: 80

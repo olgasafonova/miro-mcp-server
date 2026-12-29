@@ -56,6 +56,7 @@ Use prompts for common workflows:
 ## Colors for Stickies
 
 yellow, green, blue, pink, orange, red, gray, cyan, purple, dark_green, dark_blue, black
+Pale versions: light_yellow, light_green, light_blue, light_pink
 
 ## Common Shapes
 

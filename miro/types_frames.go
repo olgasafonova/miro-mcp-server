@@ -73,10 +73,11 @@ type DeleteFrameResult struct {
 // =============================================================================
 
 // GetFrameItemsArgs contains parameters for getting items within a frame.
+// Type offers the same values as ListItemsArgs, which says where they come from.
 type GetFrameItemsArgs struct {
 	BoardID     string `json:"board_id" jsonschema:"Board ID"`
 	FrameID     string `json:"frame_id" jsonschema:"Frame ID to get items from"`
-	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, card, image"`
+	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card, image, document, embed, doc_format, data_table_format"`
 	Limit       int    `json:"limit,omitempty" jsonschema:"Max items to return, 10-50 (default 50). Reaches the items endpoint, which rejects anything outside that window"`
 	Cursor      string `json:"cursor,omitempty" jsonschema:"Pagination cursor"`
 	DetailLevel string `json:"detail_level,omitempty" jsonschema:"Response detail level: 'minimal' (default) returns basic fields, 'full' includes style, geometry, timestamps, and creator info"`

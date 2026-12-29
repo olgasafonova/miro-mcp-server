@@ -131,7 +131,7 @@ func bulkShapeBody(boardID string, item BulkCreateItem) (map[string]interface{},
 	if err != nil {
 		return nil, err
 	}
-	if err := applyShapeTextAlign(style, shapeArgs.TextAlign, shapeArgs.TextAlignVertical); err != nil {
+	if err := applyCreateShapeTextAlign(style, shapeArgs.TextAlign, shapeArgs.TextAlignVertical); err != nil {
 		return nil, err
 	}
 	if shapeArgs.FontSize > 0 {

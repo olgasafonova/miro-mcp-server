@@ -154,8 +154,8 @@ ITEM FIELDS:
 - shape: shape type (when type=shape)
 - text_color: text color (shape and text items only)
 - font_size: font size in points (shape and text items only; default 14)
-- text_align: horizontal text alignment (shape items only): left, center, right
-- text_align_vertical: vertical text alignment (shape items only): top, middle, bottom
+- text_align: horizontal text alignment (shape items only): left, center (default), right
+- text_align_vertical: vertical text alignment (shape items only): top, middle (default), bottom
 
 RETURNS: Count of created items and their IDs (returned in input order even when API IDs are assigned out of order).
 
@@ -211,7 +211,7 @@ var readTools = []ToolSpec{
 		Category:     "read",
 		ReadOnly:     true,
 		HeaderParams: map[string]string{"board_id": "Board-Id"},
-		Description: `List items on a Miro board (max 50). For ALL items with auto-pagination, use miro_list_all_items. For text search, use miro_search_board.
+		Description: `List items on a Miro board (max 50). For ALL items with auto-pagination, use miro_list_all_items. For text search, use miro_search_board. For connectors, use miro_list_connectors.
 
 USE WHEN: "what's on the board", "show all stickies", "list shapes"
 
@@ -326,7 +326,7 @@ var paginationTools = []ToolSpec{
 		Title:    "List All Items (Paginated)",
 		Category: "read",
 		ReadOnly: true,
-		Description: `Retrieve ALL items from a board with automatic pagination (up to 10000). For quick lookups (max 50), use miro_list_items instead.
+		Description: `Retrieve ALL items from a board with automatic pagination (up to 10000). For quick lookups (max 50), use miro_list_items instead. For connectors, use miro_list_connectors.
 
 USE WHEN: "get everything on board", "list all items", "export board contents"`,
 	},

@@ -107,7 +107,7 @@ func TestBulkCreate_ReusesStickyColorVocabulary(t *testing.T) {
 	client := newTestClientWithServer(server.URL)
 	if _, err := client.BulkCreate(context.Background(), BulkCreateArgs{
 		BoardID: "board123",
-		Items:   []BulkCreateItem{{Type: "sticky_note", Content: "hi", Color: "yellow"}},
+		Items:   []BulkCreateItem{{Type: "sticky_note", Content: "hi", Color: "purple"}},
 	}); err != nil {
 		t.Fatalf("BulkCreate: %v", err)
 	}
@@ -123,8 +123,10 @@ func TestBulkCreate_ReusesStickyColorVocabulary(t *testing.T) {
 	if !ok {
 		t.Fatalf("no style block sent: %v", sent[0])
 	}
-	if got := style["fillColor"]; got != normalizeStickyColor("yellow") {
-		t.Errorf("fillColor = %v, want %v (normalized)", got, normalizeStickyColor("yellow"))
+	// "purple" is a name Miro does not have, so it only arrives as "violet"
+	// when the shared mapping ran.
+	if got := style["fillColor"]; got != "violet" {
+		t.Errorf("fillColor = %v, want violet (normalized)", got)
 	}
 }
 

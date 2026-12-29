@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A yellow, green, blue or pink sticky now gets the full color, not the light one.** If you ask for one of these four names, your new stickies look different from 1.26.0. Miro has a full and a light version of each, and the server turned the plain name into the light one: `miro_bulk_create` with `green` gave five `light_green` stickies (seen 28-12-2026). `miro_create_sticky`, `miro_bulk_create`, `miro_create_sticky_grid`, `miro_create_from_svg` and new stickies in `miro_update_from_svg` now send the name you pass, as `miro_update_sticky` already did. Ask for `light_yellow`, `light_green`, `light_blue` or `light_pink` to keep the pale look. The board prompts name plain colors, so their stickies change too. `purple` still becomes `violet` and `grey` still becomes `gray`, because Miro does not have those names.
+
+### Fixed
+
+- **The item type filter no longer offers a type Miro refuses.** `miro_list_items` and `miro_list_all_items` listed `connector`, but Miro answers that filter with HTTP 400 (checked live 29-12-2026). Both now point to `miro_list_connectors`, and a call with `type: connector` gets an error that names that tool instead of a bare "Bad Request". The four tools that filter on the same endpoint each listed a different set of types. `miro_list_items`, `miro_list_all_items` and `miro_get_frame_items` now list the same eleven; `app_card`, `doc_format` and `data_table_format` are new in all three. `miro_search_board` lists ten, docs included: it leaves out only `data_table_format`, because Miro returns no text for a table (checked live 29-12-2026). `preview` is in Miro's spec but also gets HTTP 400, so no tool lists it.
+- **Text in a new shape is centered, as the tool says.** `miro_create_shape` promises `center` and `middle` when `text_align` and `text_align_vertical` are left out, but the server sent nothing and Miro put the text top left (seen 28-12-2026 with `miro_bulk_create`). Both tools now send the defaults. Shapes from `miro_generate_diagram` without `use_stencils`, `miro_create_from_svg` and new shapes in `miro_update_from_svg` are created the same way, so they get them too. Updates are unchanged: a field you leave out keeps what the shape has.
+
 ## [1.26.0] - 2026-12-23
 
 ### Added

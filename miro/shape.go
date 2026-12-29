@@ -1,6 +1,7 @@
 package miro
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -191,16 +192,28 @@ func applyOptionalEnumPtr(style map[string]interface{}, field enumField, value *
 	return applyOptionalEnum(style, field, *value)
 }
 
-// applyShapeTextAlign attaches text_align and text_align_vertical to the style
-// map after validation. Used by both CreateShape and UpdateShape.
-func applyShapeTextAlign(style map[string]interface{}, textAlign, textAlignVertical string) error {
-	if err := applyOptionalEnum(style, shapeTextAlignField, textAlign); err != nil {
+// Text alignment a new shape gets when the caller leaves it out. Miro's own
+// default for basic shapes is left and top.
+const (
+	defaultShapeTextAlign         = "center"
+	defaultShapeTextAlignVertical = "middle"
+)
+
+// applyCreateShapeTextAlign attaches text_align and text_align_vertical to the
+// style map after validation, centering the text when the caller left them out.
+// Used by CreateShape and the native bulk create. Updates go through
+// applyShapeTextAlignPtr, which must not add a default.
+func applyCreateShapeTextAlign(style map[string]interface{}, textAlign, textAlignVertical string) error {
+	horizontal := cmp.Or(textAlign, defaultShapeTextAlign)
+	if err := applyOptionalEnum(style, shapeTextAlignField, horizontal); err != nil {
 		return err
 	}
-	return applyOptionalEnum(style, shapeTextAlignVerticalField, textAlignVertical)
+	vertical := cmp.Or(textAlignVertical, defaultShapeTextAlignVertical)
+	return applyOptionalEnum(style, shapeTextAlignVerticalField, vertical)
 }
 
-// applyShapeTextAlignPtr is the *string variant for PATCH-style updates.
+// applyShapeTextAlignPtr is the *string variant for PATCH-style updates. A
+// field left out keeps what the shape already has.
 func applyShapeTextAlignPtr(style map[string]interface{}, textAlign, textAlignVertical *string) error {
 	if err := applyOptionalEnumPtr(style, shapeTextAlignField, textAlign); err != nil {
 		return err
@@ -300,7 +313,7 @@ func (c *Client) CreateShape(ctx context.Context, args CreateShapeArgs) (CreateS
 	if err != nil {
 		return CreateShapeResult{}, err
 	}
-	if err := applyShapeTextAlign(style, args.TextAlign, args.TextAlignVertical); err != nil {
+	if err := applyCreateShapeTextAlign(style, args.TextAlign, args.TextAlignVertical); err != nil {
 		return CreateShapeResult{}, err
 	}
 	if args.FontSize > 0 {

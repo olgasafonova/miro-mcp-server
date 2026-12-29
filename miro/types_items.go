@@ -292,9 +292,17 @@ type Embed struct {
 // =============================================================================
 
 // ListItemsArgs contains parameters for listing board items.
+//
+// Type offers the same values as ListAllItemsArgs and GetFrameItemsArgs,
+// because all three reach GET /v2/boards/{id}/items. They are the types in
+// Miro's published spec for that endpoint, minus one: the spec lists preview,
+// but the live endpoint answers type=preview with HTTP 400 (checked
+// 29-12-2026). connector is not in the spec and gets the same 400 (checked the
+// same day), see validateItemTypeFilter. SearchBoardArgs offers fewer types
+// and says why. TestItemTypeFilter_ListsDoNotDriftApart compares the lists.
 type ListItemsArgs struct {
 	BoardID     string `json:"board_id" jsonschema:"Board ID"`
-	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, connector, frame"`
+	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card, image, document, embed, doc_format, data_table_format"`
 	Limit       int    `json:"limit,omitempty" jsonschema:"Max items to return, 10-50 (default 50). Miro rejects anything outside that window, so a higher value is capped at 50 and a lower one raised to 10"`
 	Cursor      string `json:"cursor,omitempty" jsonschema:"Pagination cursor"`
 	DetailLevel string `json:"detail_level,omitempty" jsonschema:"Response detail level: 'minimal' (default) returns basic fields, 'full' includes style, geometry, timestamps, and creator info"`
@@ -315,7 +323,7 @@ type ListItemsResult struct {
 // ListAllItemsArgs extends ListItemsArgs for full pagination.
 type ListAllItemsArgs struct {
 	BoardID     string `json:"board_id" jsonschema:"Board ID"`
-	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, connector, frame, card, image, document, embed"`
+	Type        string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card, image, document, embed, doc_format, data_table_format"`
 	MaxItems    int    `json:"max_items,omitempty" jsonschema:"Maximum total items to fetch across all pages (default 500, max 10000)"`
 	DetailLevel string `json:"detail_level,omitempty" jsonschema:"Response detail level: 'minimal' (default) returns basic fields, 'full' includes style, geometry, timestamps, and creator info"`
 }
@@ -405,10 +413,16 @@ type DeleteItemResult struct {
 // =============================================================================
 
 // SearchBoardArgs contains parameters for searching items on a board.
+//
+// Type offers the ListItemsArgs types minus data_table_format. Search reads
+// data.content, data.title and data.description, and Miro returns none of them
+// for a table, only its position and timestamps (checked live 17-08-2026 and
+// 29-12-2026). Offering it would answer "no items found" for text that is on
+// the board. A doc does come back with its full text (checked live 29-12-2026).
 type SearchBoardArgs struct {
 	BoardID string `json:"board_id" jsonschema:"Board ID to search"`
-	Query   string `json:"query" jsonschema:"Text to search for in item content, title (cards, app cards, frames) and description (cards, app cards)"`
-	Type    string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card"`
+	Query   string `json:"query" jsonschema:"Text to search for in item content, title (cards, app cards, frames, images, documents, embeds) and description (cards, app cards, embeds)"`
+	Type    string `json:"type,omitempty" jsonschema:"Filter by item type: sticky_note, shape, text, frame, card, app_card, image, document, embed, doc_format"`
 	Limit   int    `json:"limit,omitempty" jsonschema:"Max matches to return (default 20, max 50). This caps results only: the search pages the whole board regardless, up to a 1000-item scan cap. Check 'truncated' to see whether the board was fully scanned"`
 }
 

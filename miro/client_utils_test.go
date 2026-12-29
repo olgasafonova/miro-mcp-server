@@ -94,6 +94,8 @@ func TestTruncate(t *testing.T) {
 		{"exact length", "hello", 5, "hello"},
 		{"needs truncation", "hello world", 8, "hello..."},
 		{"very short max", "hello", 3, "..."},
+		{"letters of two bytes", "æøåæøåæøå", 8, "æøåæø..."},
+		{"letters of two bytes that fit", "æøåæøåæø", 8, "æøåæøåæø"},
 	}
 
 	for _, tt := range tests {
@@ -133,6 +135,8 @@ func TestCreateSnippet(t *testing.T) {
 		{"match in middle", "this is a test string", "test", 5, "...is a test stri..."},
 		{"no match", "hello world", "xyz", 5, "hello w..."}, // truncate uses contextLen*2
 		{"case insensitive", "Hello World", "world", 5, "...ello World"},
+		{"letters of two bytes", "æøåæøå kaffe æøåæøå", "kaffe", 4, "...æøå kaffe æøå..."},
+		{"letters that grow in lower case", "ȺȺȺȺȺȺȺȺ Kaffe", "kaffe", 2, "...Ⱥ Kaffe"},
 	}
 
 	for _, tt := range tests {

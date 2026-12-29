@@ -106,7 +106,9 @@ func (c *Client) GetItem(ctx context.Context, args GetItemArgs) (GetItemResult, 
 
 	cacheKey := CacheKeyItem(args.BoardID, args.ItemID)
 	if cached, ok := c.cache.Get(cacheKey); ok {
-		return cached.(GetItemResult), nil
+		if result, ok := cached.(GetItemResult); ok {
+			return result, nil
+		}
 	}
 
 	respBody, err := c.request(ctx, http.MethodGet, "/boards/"+args.BoardID+"/items/"+args.ItemID, nil)

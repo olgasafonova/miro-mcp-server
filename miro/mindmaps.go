@@ -147,7 +147,7 @@ func (c *Client) CreateMindmapNode(ctx context.Context, args CreateMindmapNodeAr
 		ItemURL:   BuildItemURL(args.BoardID, node.ID),
 		Content:   content,
 		Direction: node.Data.Direction,
-		Message: fmt.Sprintf("Created mindmap node '%s'", truncateMindmap(args.Content, 30)) +
+		Message: fmt.Sprintf("Created mindmap node '%s'", truncate(args.Content, 30)) +
 			mindmapDirectionMessage(requested, node.Data.Direction),
 	}
 	if node.Parent != nil {
@@ -155,15 +155,6 @@ func (c *Client) CreateMindmapNode(ctx context.Context, args CreateMindmapNodeAr
 	}
 
 	return result, nil
-}
-
-// truncateMindmap shortens a string to max length with ellipsis.
-// This is a local copy to avoid import cycles.
-func truncateMindmap(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	return s[:max-3] + "..."
 }
 
 // GetMindmapNode retrieves a specific mindmap node.
@@ -226,7 +217,7 @@ func mindmapNodeDetails(node mindmapNodeResponse) GetMindmapNodeResult {
 		Direction:  node.Data.Direction,
 		CreatedAt:  node.CreatedAt,
 		ModifiedAt: node.ModifiedAt,
-		Message:    fmt.Sprintf("Retrieved mindmap node '%s'", truncateMindmap(node.Data.NodeView.Data.Content, 30)),
+		Message:    fmt.Sprintf("Retrieved mindmap node '%s'", truncate(node.Data.NodeView.Data.Content, 30)),
 	}
 	if node.Position != nil {
 		result.X = node.Position.X

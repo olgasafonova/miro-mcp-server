@@ -2,6 +2,7 @@ package miro
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -54,6 +55,9 @@ func TestBuildItemURL_NeedsBothIDs(t *testing.T) {
 func TestSVGLabel_ShortensLongText(t *testing.T) {
 	long := "Agree on the opening hours for the summer and tell the front desk"
 	if got, want := svgLabel("<p>"+long+"</p>"), long[:57]+"..."; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if got, want := svgLabel(strings.Repeat("ø", 61)), strings.Repeat("ø", 57)+"..."; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	if got := svgLabel("<p>short</p>"); got != "short" {

@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -266,6 +268,71 @@ func TestRunHTTPServer_StopsOnSIGTERM(t *testing.T) {
 	}
 	if answers(opts.addr) {
 		t.Error("the server still answers after it stopped")
+	}
+}
+
+// callSlowTool gives the server a tool that waits for release, calls it at addr
+// and returns once the tool runs. The status of the answer arrives on answered.
+func callSlowTool(t *testing.T, opts httpServerOpts, release <-chan struct{}) (answered <-chan int) {
+	t.Helper()
+	running := make(chan struct{})
+	mcp.AddTool(opts.server, &mcp.Tool{Name: "slow", Description: "Waits"},
+		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
+			close(running)
+			<-release
+			return &mcp.CallToolResult{}, nil, nil
+		})
+
+	status := make(chan int, 1)
+	overTheNetwork := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(&url.URL{Scheme: "http", Host: opts.addr})
+	}}
+	go func() {
+		status <- postMCP(t, overTheNetwork, mcpRequest{method: "tools/call", payload: map[string]any{
+			"jsonrpc": "2.0",
+			"id":      1,
+			"method":  "tools/call",
+			"params":  map[string]any{"_meta": protocolMeta20260728(), "name": "slow", "arguments": map[string]any{}},
+		}, headers: map[string]string{"Mcp-Name": "slow"}}).Code
+	}()
+
+	select {
+	case <-running:
+	case code := <-status:
+		t.Fatalf("the slow tool did not run; status %d", code)
+	}
+	return status
+}
+
+func TestRunHTTPServer_LetsRunningRequestsFinish(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows cannot send this signal")
+	}
+	opts := testHTTPOpts(t, "")
+	opts.addr = freeAddress(t)
+	t.Cleanup(func() { signal.Reset(syscall.SIGINT, syscall.SIGTERM) })
+
+	stopped := make(chan error, 1)
+	go func() { stopped <- runHTTPServer(opts) }()
+	waitFor(t, "the server to answer", func() bool { return answers(opts.addr) })
+	release := make(chan struct{})
+	answered := callSlowTool(t, opts, release)
+
+	signalSelf(t, syscall.SIGTERM)
+	waitFor(t, "the server to refuse new requests", func() bool { return !answers(opts.addr) })
+	// main ends the process when runHTTPServer returns, and the request with it.
+	select {
+	case <-stopped:
+		t.Fatal("the server stopped while a request was still running")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	close(release)
+	if code := <-answered; code != http.StatusOK {
+		t.Errorf("the running request got status %d, want 200", code)
+	}
+	if err := <-stopped; err != nil {
+		t.Errorf("a requested stop returned an error: %v", err)
 	}
 }
 

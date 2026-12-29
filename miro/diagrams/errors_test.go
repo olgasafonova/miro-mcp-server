@@ -70,6 +70,13 @@ func TestDiagramError_WithInput_Truncation(t *testing.T) {
 	}
 }
 
+func TestDiagramError_WithInput_KeepsLettersWhole(t *testing.T) {
+	err := NewDiagramError("TEST", "test").WithInput(strings.Repeat("ø", 51))
+	if want := strings.Repeat("ø", 47) + "..."; err.Input != want {
+		t.Errorf("got %q, want %q", err.Input, want)
+	}
+}
+
 func TestDiagramError_WithInput_ExactlyAtLimit(t *testing.T) {
 	input50 := strings.Repeat("y", 50)
 	err := NewDiagramError("TEST", "test").WithInput(input50)

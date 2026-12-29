@@ -320,9 +320,9 @@ func initDesirePath(logger *slog.Logger) (*desirepath.Logger, []desirepath.Norma
 
 // loadShareAllowlist builds the miro_share_board domain allowlist with status logging.
 // Operators set MIRO_SHARE_ALLOWED_DOMAINS to an explicit comma-separated list. When
-// unset, the allowlist falls back to the authenticated user's own email domain (a
-// fail-safe default for single-user deployments). With neither, every share invitation
-// is rejected with a clear error.
+// unset, the allowlist falls back to the authenticated user's own email domain. That
+// never happens today: ValidateToken has no email address to give. With neither,
+// every share invitation is rejected with a clear error.
 func loadShareAllowlist(user *miro.UserInfo, logger *slog.Logger) *tools.ShareAllowlist {
 	fallbackEmail := ""
 	if user != nil {

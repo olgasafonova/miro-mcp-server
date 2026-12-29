@@ -67,8 +67,8 @@ func (e *DiagramError) WithLine(line int) *DiagramError {
 // WithInput adds the input that caused the error.
 func (e *DiagramError) WithInput(input string) *DiagramError {
 	// Truncate long inputs
-	if len(input) > 50 {
-		input = input[:47] + "..."
+	if chars := []rune(input); len(chars) > 50 {
+		input = string(chars[:47]) + "..."
 	}
 	e.Input = input
 	return e

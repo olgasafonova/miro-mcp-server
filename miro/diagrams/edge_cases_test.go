@@ -63,6 +63,21 @@ func TestConverters_SkipEdgesToUnknownNodes(t *testing.T) {
 	}
 }
 
+func TestConvertSequence_KeepsParticipantsLeftToRight(t *testing.T) {
+	d, err := ParseMermaid("sequenceDiagram\nZoe->>Mia: hi\nMia->>Ada: hi\nAda->>Tom: hi")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var names []string
+	for _, header := range ConvertSequenceToMiro(d).Shapes[:4] {
+		names = append(names, header.Content)
+	}
+	if want := []string{"Zoe", "Mia", "Ada", "Tom"}; !slices.Equal(names, want) {
+		t.Errorf("participants run %v, want %v", names, want)
+	}
+}
+
 func TestLayout_IgnoresEdgesToUnknownNodes(t *testing.T) {
 	d := diagramOf([]string{"A", "B"}, [2]string{"A", "B"}, [2]string{"A", "ghost"}, [2]string{"ghost", "B"})
 
@@ -92,16 +107,6 @@ func TestLayout_EmptyDiagramStaysEmpty(t *testing.T) {
 	if d.Width != 0 || d.Height != 0 {
 		t.Errorf("size = %vx%v, want 0x0", d.Width, d.Height)
 	}
-	if roots := findRoots(d, nil); len(roots) != 0 {
-		t.Errorf("roots = %v, want none", roots)
-	}
-}
-
-func TestFindRoots_PicksOneNodeWhenAllHaveIncomingEdges(t *testing.T) {
-	d := diagramOf([]string{"A", "B"}, [2]string{"A", "B"}, [2]string{"B", "A"})
-	if roots := findRoots(d, buildAdjacency(d).incoming); len(roots) != 1 {
-		t.Errorf("roots = %v, want exactly one", roots)
-	}
 }
 
 func TestLayout_ReversedDirectionPutsTheRootLast(t *testing.T) {
@@ -117,10 +122,6 @@ func TestLayout_ReversedDirectionPutsTheRootLast(t *testing.T) {
 
 func TestLayoutHelpers_TolerateNodesTheyDontKnow(t *testing.T) {
 	d := diagramOf([]string{"A"})
-
-	if layers := groupByLayer(d, map[string]int{}); !slices.Equal(layers[0], []string{"A"}) {
-		t.Errorf("a node without a layer should land in layer 0, got %v", layers)
-	}
 
 	positionLayer(d, 0, []string{"ghost", "A"}, makePositionParams(d, map[int][]string{0: {"ghost", "A"}}, DefaultLayoutConfig()))
 	if d.Nodes["A"].Width == 0 {

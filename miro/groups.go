@@ -237,7 +237,7 @@ func (c *Client) DeleteGroup(ctx context.Context, args DeleteGroupArgs) (DeleteG
 
 	path := "/boards/" + args.BoardID + "/groups/" + args.GroupID
 	if args.DeleteItems {
-		path += "?deleteItems=true"
+		path += "?delete_items=true"
 	}
 
 	_, err := c.request(ctx, http.MethodDelete, path, nil)
@@ -247,6 +247,10 @@ func (c *Client) DeleteGroup(ctx context.Context, args DeleteGroupArgs) (DeleteG
 			GroupID: args.GroupID,
 			Message: fmt.Sprintf("Failed to delete group: %v", err),
 		}, err
+	}
+	if args.DeleteItems {
+		// The group's items are gone too, and Miro doesn't say which they were.
+		c.cache.InvalidateBoard(args.BoardID)
 	}
 
 	return DeleteGroupResult{

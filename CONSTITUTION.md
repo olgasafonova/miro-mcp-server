@@ -145,7 +145,9 @@ Codifies: `tools/definitions.go` (`ToolSpec` annotation fields), `tools/handlers
 
 ## Article IX: Operations that grant durable access fail closed
 
-`miro_share_board` validates every invitation against a domain allowlist before any API call. When no allowlist is configured the server falls back to the authenticated user's own email domain. When neither is available, the handler rejects every invitation with an error naming the environment variable that would fix it. It never falls open.
+`miro_share_board` validates every invitation against an allowlist before any API call: the exact addresses in `MIRO_SHARE_ALLOWED_EMAILS` when that is set, otherwise the domains in `MIRO_SHARE_ALLOWED_DOMAINS`. When neither is set, the handler rejects every invitation with an error naming the environment variables that would fix it. It never falls open.
+
+The authenticated user's own email domain is not allowed automatically. `tools/share_allowlist.go` has a fallback for it, but the server has no address to give it: `ValidateToken` reads the boards list, which holds no email addresses.
 
 The guard lives in `HandlerRegistry.ShareBoard`, not on the client, and the handler map routes `ShareBoard` through the registry method rather than `h.client.ShareBoard`. That routing is the whole mechanism, and a future refactor that "simplifies" it back to the client method removes the guard entirely.
 
@@ -241,3 +243,4 @@ The exception: `govulncheck` runs with `|| echo "::warning::..."`, so a known vu
 |------|--------|
 | 26-08-2026 | Ratified. Thirteen articles, adapted from the `CONSTITUTION.md` in `gridctl/gridctl` (Apache-2.0, github.com/gridctl/gridctl). |
 | 22-12-2026 | Article VII: `VOICE-FRIENDLY` removed from the description shape. The section held a sample reply for each tool. It rode in every request and steered reply wording for clients that are not voice clients; reply style belongs in the server instructions, which keep their voice guidance. `USE WHEN` and `NOT FOR` are unchanged, so this is not a breaking change under Article XII. |
+| 29-12-2026 | Article IX: the fallback to the authenticated user's own email domain is no longer described as working. It never applied, because Miro does not tell the server which email address a token belongs to, so sharing has always been refused until an allowlist was set. The article now also names the exact-address allowlist, `MIRO_SHARE_ALLOWED_EMAILS`, which overrides the domain list. No code changes with this amendment. |

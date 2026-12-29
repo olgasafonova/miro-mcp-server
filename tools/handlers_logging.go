@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"runtime/debug"
-	"time"
 
 	"github.com/olgasafonova/miro-mcp-server/miro"
 )
@@ -33,13 +32,10 @@ func (h *HandlerRegistry) recoverPanic(toolName string, errPtr *error) {
 	}
 }
 
-// newCorrelationID returns a short hex string for log correlation. Falls back
-// to a timestamp-based ID if crypto/rand is unavailable (vanishingly rare).
+// newCorrelationID returns a short hex string for log correlation.
 func newCorrelationID() string {
 	b := make([]byte, 8)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("ts-%d", time.Now().UnixNano())
-	}
+	_, _ = rand.Read(b) // documented to never return an error
 	return hex.EncodeToString(b)
 }
 

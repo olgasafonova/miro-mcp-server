@@ -126,16 +126,14 @@ func (l *FileLogger) rotateFile() error {
 		return fmt.Errorf("failed to open audit log file: %w", err)
 	}
 
-	// Get current file size
-	info, err := file.Stat()
-	if err != nil {
-		file.Close()
-		return fmt.Errorf("failed to stat audit log file: %w", err)
-	}
-
 	l.file = file
 	l.writer = bufio.NewWriter(file)
-	l.fileSize = info.Size()
+	// Counting from zero when the size is unavailable only delays the next
+	// rotation, which is better than refusing to log.
+	l.fileSize = 0
+	if info, err := file.Stat(); err == nil {
+		l.fileSize = info.Size()
+	}
 
 	// Clean up old log files
 	go l.cleanupOldFiles()
@@ -167,12 +165,7 @@ func (l *FileLogger) cleanupOldFiles() {
 			continue
 		}
 
-		info, err := entry.Info()
-		if err != nil {
-			continue
-		}
-
-		if info.ModTime().Before(cutoff) {
+		if info, err := entry.Info(); err == nil && info.ModTime().Before(cutoff) {
 			os.Remove(filepath.Join(l.config.Path, entry.Name()))
 		}
 	}
@@ -336,17 +329,14 @@ func (l *FileLogger) Close() error {
 	// either way so the descriptor is never leaked.
 	flushErr := l.flushLocked()
 
-	if l.file != nil {
-		if err := l.writer.Flush(); err != nil && flushErr == nil {
-			flushErr = fmt.Errorf("failed to flush writer: %w", err)
-		}
-		closeErr := l.file.Close()
-		if flushErr != nil {
-			return flushErr
-		}
-		return closeErr
+	// flushLocked stops at the first event it cannot write. This saves the
+	// events before that one.
+	l.writer.Flush()
+	closeErr := l.file.Close()
+	if flushErr != nil {
+		return flushErr
 	}
-	return flushErr
+	return closeErr
 }
 
 // CurrentFilePath returns the path of the current log file.

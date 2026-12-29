@@ -51,13 +51,12 @@ func ValidateUploadPath(filePath string) (string, error) {
 // dereferenced. Used both for the upload candidate and for allowed roots so the
 // containment check operates on canonical paths.
 func resolveSymlinkPath(path string) (string, error) {
-	abs, err := filepath.Abs(filepath.Clean(path))
-	if err != nil {
-		return "", fmt.Errorf("failed to resolve absolute path: %w", err)
+	resolved, err := filepath.Abs(path)
+	if err == nil {
+		resolved, err = filepath.EvalSymlinks(resolved)
 	}
-	resolved, err := filepath.EvalSymlinks(abs)
 	if err != nil {
-		return "", fmt.Errorf("failed to resolve symlinks: %w", err)
+		return "", fmt.Errorf("failed to resolve path: %w", err)
 	}
 	return resolved, nil
 }
@@ -66,25 +65,11 @@ func resolveSymlinkPath(path string) (string, error) {
 // to come from: the current working directory plus any in MIRO_UPLOAD_ALLOWED_DIRS.
 func collectAllowedUploadDirs() []string {
 	var allowed []string
-	if cwd, ok := allowedCwd(); ok {
+	// A working directory that cannot be resolved is left off the list.
+	if cwd, err := resolveSymlinkPath("."); err == nil {
 		allowed = append(allowed, cwd)
 	}
-	allowed = append(allowed, allowedDirsFromEnv("MIRO_UPLOAD_ALLOWED_DIRS")...)
-	return allowed
-}
-
-// allowedCwd returns the symlink-resolved working directory, or false if it cannot
-// be determined or resolved (in which case it is simply omitted from the allowlist).
-func allowedCwd() (string, bool) {
-	cwd, err := os.Getwd()
-	if err != nil {
-		return "", false
-	}
-	resolved, err := filepath.EvalSymlinks(cwd)
-	if err != nil {
-		return "", false
-	}
-	return resolved, true
+	return append(allowed, allowedDirsFromEnv("MIRO_UPLOAD_ALLOWED_DIRS")...)
 }
 
 // allowedDirsFromEnv parses a comma-separated list from envVar, resolves each
@@ -111,15 +96,8 @@ func resolveAllowedDir(raw string) (string, bool) {
 	if dir == "" {
 		return "", false
 	}
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		return "", false
-	}
-	resolved, err := filepath.EvalSymlinks(abs)
-	if err != nil {
-		return "", false
-	}
-	return resolved, true
+	resolved, err := resolveSymlinkPath(dir)
+	return resolved, err == nil
 }
 
 // pathUnderAnyAllowed reports whether resolved equals or is contained beneath any
@@ -382,7 +360,8 @@ func (c *Client) uploadMultipart(ctx context.Context, call multipartUploadCall) 
 	}
 	defer file.Close()
 
-	body, contentType, err := buildMultipartBody(file, filepath.Base(call.filePath), call.form)
+	var body bytes.Buffer
+	contentType, err := writeMultipartBody(&body, file, filepath.Base(call.filePath), call.form)
 	if err != nil {
 		return uploadAPIResponse{}, err
 	}
@@ -391,7 +370,7 @@ func (c *Client) uploadMultipart(ctx context.Context, call multipartUploadCall) 
 		method:      call.method,
 		path:        call.path,
 		contentType: contentType,
-		body:        body,
+		body:        &body,
 	})
 	if err != nil {
 		return uploadAPIResponse{}, err
@@ -406,27 +385,27 @@ func (c *Client) uploadMultipart(ctx context.Context, call multipartUploadCall) 
 	return parsed, nil
 }
 
-// buildMultipartBody creates the multipart form body shared by upload and update-from-file methods.
-func buildMultipartBody(file *os.File, filename string, opts uploadFormOpts) (*bytes.Buffer, string, error) {
+// writeMultipartBody writes the multipart form body shared by upload and
+// update-from-file methods to dst and returns its content type.
+func writeMultipartBody(dst io.Writer, file io.Reader, filename string, opts uploadFormOpts) (string, error) {
 	dataBytes, err := buildUploadDataJSON(opts)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
+	writer := multipart.NewWriter(dst)
 
 	if err := writeMultipartDataField(writer, dataBytes); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	if err := writeMultipartResource(writer, file, filename); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	if err := writer.Close(); err != nil {
-		return nil, "", fmt.Errorf("failed to close multipart writer: %w", err)
+		return "", fmt.Errorf("failed to close multipart writer: %w", err)
 	}
 
-	return &body, writer.FormDataContentType(), nil
+	return writer.FormDataContentType(), nil
 }
 
 // buildUploadDataJSON serializes the optional title/position/parent fields into
@@ -466,7 +445,7 @@ func writeMultipartDataField(writer *multipart.Writer, dataBytes []byte) error {
 }
 
 // writeMultipartResource writes the "resource" form file containing the upload bytes.
-func writeMultipartResource(writer *multipart.Writer, file *os.File, filename string) error {
+func writeMultipartResource(writer *multipart.Writer, file io.Reader, filename string) error {
 	resourcePart, err := writer.CreateFormFile("resource", filename)
 	if err != nil {
 		return fmt.Errorf("failed to create resource field: %w", err)

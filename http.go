@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
-	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -52,9 +51,9 @@ func bearerTokenMiddleware(token string) func(http.Handler) http.Handler {
 }
 
 // runHTTPServer starts the MCP server with HTTP transport and graceful shutdown.
-func runHTTPServer(opts httpServerOpts) {
+func runHTTPServer(opts httpServerOpts) error {
 	if err := validateHTTPSecurity(opts.addr, opts.bearerToken); err != nil {
-		log.Fatalf("HTTP security validation failed: %v", err)
+		return fmt.Errorf("HTTP security validation failed: %w", err)
 	}
 
 	mux := buildHTTPMux(opts)
@@ -75,11 +74,14 @@ func runHTTPServer(opts httpServerOpts) {
 	)
 	logHTTPSecurityWarnings(opts)
 
-	go gracefulShutdown(opts.logger, httpServer)
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+	go gracefulShutdown(opts.logger, httpServer, signals)
 
-	if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("HTTP server error: %v", err)
+	if err := httpServer.ListenAndServe(); err != http.ErrServerClosed {
+		return fmt.Errorf("HTTP server error: %w", err)
 	}
+	return nil
 }
 
 // buildHTTPMux assembles the HTTP routing tree for runHTTPServer, including
@@ -142,15 +144,11 @@ func buildHealthHandler(checker *miro.HealthChecker, logger *slog.Logger) http.H
 		w.WriteHeader(healthStatusCodes[report.Status])
 
 		jsonBytes, err := report.ToJSON()
-		if err != nil {
-			logger.Error("Failed to marshal health report", "error", err)
-			if _, werr := fmt.Fprintf(w, `{"status":"unhealthy","error":"failed to generate report"}`); werr != nil {
-				logger.Error("Failed to write health fallback response", "error", werr)
-			}
-			return
+		if err == nil {
+			_, err = w.Write(jsonBytes)
 		}
-		if _, werr := w.Write(jsonBytes); werr != nil {
-			logger.Error("Failed to write health response", "error", werr)
+		if err != nil {
+			logger.Error("Failed to write health response", "error", err)
 		}
 	}
 }
@@ -222,12 +220,10 @@ func logHTTPSecurityWarnings(opts httpServerOpts) {
 	}
 }
 
-// gracefulShutdown blocks until SIGINT/SIGTERM, then shuts down the HTTP server
-// allowing 10 seconds for in-flight requests to complete.
-func gracefulShutdown(logger *slog.Logger, httpServer *http.Server) {
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	sig := <-sigChan
+// gracefulShutdown blocks until a stop signal arrives, then shuts down the HTTP
+// server allowing 10 seconds for in-flight requests to complete.
+func gracefulShutdown(logger *slog.Logger, httpServer *http.Server, signals <-chan os.Signal) {
+	sig := <-signals
 	logger.Info("Received shutdown signal", "signal", sig)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

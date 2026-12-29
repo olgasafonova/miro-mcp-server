@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os/exec"
 	"runtime"
+	"slices"
 	"time"
 )
 
@@ -35,10 +36,7 @@ func NewAuthFlow(config *Config, logger *slog.Logger) *AuthFlow {
 // Login initiates the OAuth flow and waits for authorization.
 func (f *AuthFlow) Login(ctx context.Context) (*TokenSet, error) {
 	// Generate state and code verifier
-	state, err := f.provider.GenerateAuthorizationState()
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate state: %w", err)
-	}
+	state := f.provider.GenerateAuthorizationState()
 
 	// Start callback server
 	port, err := GetCallbackPort(f.config.RedirectURI)
@@ -185,20 +183,23 @@ func (f *AuthFlow) GetAccessToken(ctx context.Context) (string, error) {
 	return tokens.AccessToken, nil
 }
 
+// browserCommands maps an operating system to the command that opens a URL in
+// its default browser. The URL goes last.
+var browserCommands = map[string][]string{
+	"darwin":  {"open"},
+	"linux":   {"xdg-open"},
+	"windows": {"rundll32", "url.dll,FileProtocolHandler"},
+}
+
 // openBrowser opens the URL in the default browser.
 func openBrowser(url string) error {
-	var cmd *exec.Cmd
+	return openBrowserOn(runtime.GOOS, url)
+}
 
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", url)
-	case "linux":
-		cmd = exec.Command("xdg-open", url)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	default:
-		return fmt.Errorf("unsupported platform: %s", runtime.GOOS)
+func openBrowserOn(goos, url string) error {
+	opener, ok := browserCommands[goos]
+	if !ok {
+		return fmt.Errorf("unsupported platform: %s", goos)
 	}
-
-	return cmd.Start()
+	return exec.Command(opener[0], append(slices.Clip(opener[1:]), url)...).Start()
 }

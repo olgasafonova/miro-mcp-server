@@ -9,13 +9,6 @@ import (
 	"github.com/olgasafonova/miro-mcp-server/tools"
 )
 
-// =============================================================================
-// token-count tests
-//
-// main() is not covered: it calls os.Exit and writes into the repo's badges/
-// directory relative to the working directory.
-// =============================================================================
-
 // assertMeasurementIdentity checks the profile identity fields of m.
 func assertMeasurementIdentity(t *testing.T, m profileMeasurement, profile tools.Profile) {
 	t.Helper()
@@ -50,10 +43,7 @@ func assertBadgeArithmetic(t *testing.T, m profileMeasurement) {
 func TestMeasureProfile(t *testing.T) {
 	for _, profile := range []tools.Profile{tools.ProfileFull, tools.ProfileEssentials} {
 		t.Run(string(profile), func(t *testing.T) {
-			m, err := measureProfile(profile)
-			if err != nil {
-				t.Fatalf("measureProfile(%s) error = %v", profile, err)
-			}
+			m := measureProfile(profile)
 
 			assertMeasurementIdentity(t, m, profile)
 			assertBadgeArithmetic(t, m)
@@ -62,14 +52,8 @@ func TestMeasureProfile(t *testing.T) {
 }
 
 func TestMeasureProfile_EssentialsIsLeanerThanFull(t *testing.T) {
-	full, err := measureProfile(tools.ProfileFull)
-	if err != nil {
-		t.Fatalf("full: %v", err)
-	}
-	essentials, err := measureProfile(tools.ProfileEssentials)
-	if err != nil {
-		t.Fatalf("essentials: %v", err)
-	}
+	full := measureProfile(tools.ProfileFull)
+	essentials := measureProfile(tools.ProfileEssentials)
 
 	if essentials.ToolCount >= full.ToolCount {
 		t.Errorf("essentials tools (%d) should be fewer than full (%d)",

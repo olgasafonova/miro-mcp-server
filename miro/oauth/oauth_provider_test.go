@@ -67,10 +67,7 @@ func TestProviderGenerateAuthorizationState(t *testing.T) {
 	}
 	provider := NewProvider(config)
 
-	state, err := provider.GenerateAuthorizationState()
-	if err != nil {
-		t.Fatalf("GenerateAuthorizationState() error = %v", err)
-	}
+	state := provider.GenerateAuthorizationState()
 
 	if state.State == "" {
 		t.Error("State should not be empty")
@@ -83,7 +80,7 @@ func TestProviderGenerateAuthorizationState(t *testing.T) {
 	}
 
 	// State and code verifier should be unique
-	state2, _ := provider.GenerateAuthorizationState()
+	state2 := provider.GenerateAuthorizationState()
 	if state.State == state2.State {
 		t.Error("State should be unique")
 	}

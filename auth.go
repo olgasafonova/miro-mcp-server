@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"log/slog"
@@ -11,8 +12,19 @@ import (
 	"github.com/olgasafonova/miro-mcp-server/miro/oauth"
 )
 
+// authFlow is the part of oauth.AuthFlow that the auth subcommands use.
+type authFlow interface {
+	Login(ctx context.Context) (*oauth.TokenSet, error)
+	Status(ctx context.Context) (*oauth.TokenSet, error)
+	Logout(ctx context.Context) error
+}
+
 // authCommand is the signature for an auth subcommand handler.
-type authCommand func(ctx context.Context, flow *oauth.AuthFlow, cfg *oauth.Config) error
+type authCommand func(ctx context.Context, flow authFlow, cfg *oauth.Config) error
+
+// errNotLoggedIn makes "auth status" exit with code 1. The status itself is
+// already printed to stdout, so it is not logged as an error.
+var errNotLoggedIn = errors.New("not logged in")
 
 // authCommands dispatches the auth subcommand name to its handler.
 var authCommands = map[string]authCommand{
@@ -21,37 +33,42 @@ var authCommands = map[string]authCommand{
 	"logout": runAuthLogout,
 }
 
-// runAuthCommand handles auth subcommands (login, status, logout).
-func runAuthCommand(args []string) {
+// runAuthCommand handles auth subcommands (login, status, logout) and returns
+// the exit code.
+func runAuthCommand(args []string) int {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	oauthConfig := oauth.LoadConfigFromEnv()
 
 	if !oauthConfig.IsConfigured() {
 		printOAuthSetupHelp()
-		os.Exit(1)
+		return 1
 	}
 
-	authFlow := oauth.NewAuthFlow(oauthConfig, logger)
+	flow := oauth.NewAuthFlow(oauthConfig, logger)
 	ctx := context.Background()
 
 	if len(args) == 0 {
 		printAuthUsage()
-		return
+		return 0
 	}
 
 	handler, ok := authCommands[args[0]]
 	if !ok {
 		fmt.Printf("Unknown auth command: %s\n\n", args[0])
 		printAuthUsage()
-		os.Exit(1)
+		return 1
 	}
-	if err := handler(ctx, authFlow, oauthConfig); err != nil {
-		log.Fatal(err)
+	if err := handler(ctx, flow, oauthConfig); err != nil {
+		if !errors.Is(err, errNotLoggedIn) {
+			log.Print(err)
+		}
+		return 1
 	}
+	return 0
 }
 
 // runAuthLogin starts an interactive OAuth login flow.
-func runAuthLogin(ctx context.Context, flow *oauth.AuthFlow, cfg *oauth.Config) error {
+func runAuthLogin(ctx context.Context, flow authFlow, cfg *oauth.Config) error {
 	fmt.Println("Starting OAuth login flow...")
 	tokens, err := flow.Login(ctx)
 	if err != nil {
@@ -66,11 +83,11 @@ func runAuthLogin(ctx context.Context, flow *oauth.AuthFlow, cfg *oauth.Config) 
 }
 
 // runAuthStatus prints the current authentication status.
-func runAuthStatus(ctx context.Context, flow *oauth.AuthFlow, _ *oauth.Config) error {
+func runAuthStatus(ctx context.Context, flow authFlow, _ *oauth.Config) error {
 	tokens, err := flow.Status(ctx)
 	if err != nil {
 		fmt.Printf("Not logged in: %v\n", err)
-		os.Exit(1)
+		return errNotLoggedIn
 	}
 	fmt.Println("Authentication status: Logged in")
 	fmt.Printf("User ID: %s\n", tokens.UserID)
@@ -84,7 +101,7 @@ func runAuthStatus(ctx context.Context, flow *oauth.AuthFlow, _ *oauth.Config) e
 }
 
 // runAuthLogout revokes saved tokens and reports success.
-func runAuthLogout(ctx context.Context, flow *oauth.AuthFlow, _ *oauth.Config) error {
+func runAuthLogout(ctx context.Context, flow authFlow, _ *oauth.Config) error {
 	if err := flow.Logout(ctx); err != nil {
 		return fmt.Errorf("logout failed: %w", err)
 	}

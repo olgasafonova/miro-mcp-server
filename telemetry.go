@@ -211,6 +211,6 @@ func flushOnSignal(flush func()) {
 	go func() {
 		<-signals
 		flush()
-		os.Exit(0)
+		exit(0)
 	}()
 }

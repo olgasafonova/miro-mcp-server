@@ -12,6 +12,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -52,7 +53,7 @@ type profileMeasurement struct {
 	Percentage   float64
 }
 
-func measureProfile(profile tools.Profile) (profileMeasurement, error) {
+func measureProfile(profile tools.Profile) profileMeasurement {
 	specs := tools.ToolsForProfile(profile)
 	wire := make([]mcpTool, 0, len(specs))
 	for _, spec := range specs {
@@ -73,10 +74,7 @@ func measureProfile(profile tools.Profile) (profileMeasurement, error) {
 		wire = append(wire, t)
 	}
 
-	data, err := json.Marshal(wire)
-	if err != nil {
-		return profileMeasurement{}, fmt.Errorf("marshal %s: %w", profile, err)
-	}
+	data, _ := json.Marshal(wire) // plain strings and booleans always encode
 
 	descTokens := len(data) / charsPerToken
 	schemaTokens := len(specs) * avgSchemaBytesPerTool / charsPerToken
@@ -90,7 +88,7 @@ func measureProfile(profile tools.Profile) (profileMeasurement, error) {
 		SchemaTokens: schemaTokens,
 		TotalTokens:  totalTokens,
 		Percentage:   float64(totalTokens) / float64(contextWindow) * 100,
-	}, nil
+	}
 }
 
 // formatTokens renders a token count as a compact "~K" string, e.g.
@@ -118,38 +116,38 @@ func writeRangeBadge(low, high profileMeasurement) (string, error) {
 	return path, nil
 }
 
+// exit ends the process. Tests replace it so that they can call main.
+var exit = os.Exit
+
 func main() {
-	full, err := measureProfile(tools.ProfileFull)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	essentials, err := measureProfile(tools.ProfileEssentials)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	exit(run(os.Stdout, os.Stderr))
+}
+
+func run(stdout, stderr io.Writer) int {
+	full := measureProfile(tools.ProfileFull)
+	essentials := measureProfile(tools.ProfileEssentials)
 
 	badge, err := writeRangeBadge(essentials, full)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "writing badge:", err)
-		os.Exit(1)
+		fmt.Fprintln(stderr, "writing badge:", err)
+		return 1
 	}
 
 	saved := full.TotalTokens - essentials.TotalTokens
 	pct := float64(saved) / float64(full.TotalTokens) * 100
 
-	fmt.Println("Profile     Tools  DescTokens  SchemaTokens  Total   % of 200K")
-	fmt.Println("----------  -----  ----------  ------------  ------  ---------")
-	fmt.Printf("%-10s  %5d  %10d  %12d  %6d  %5.1f%%\n",
+	fmt.Fprintln(stdout, "Profile     Tools  DescTokens  SchemaTokens  Total   % of 200K")
+	fmt.Fprintln(stdout, "----------  -----  ----------  ------------  ------  ---------")
+	fmt.Fprintf(stdout, "%-10s  %5d  %10d  %12d  %6d  %5.1f%%\n",
 		full.Profile, full.ToolCount, full.DescTokens, full.SchemaTokens, full.TotalTokens, full.Percentage)
-	fmt.Printf("%-10s  %5d  %10d  %12d  %6d  %5.1f%%\n",
+	fmt.Fprintf(stdout, "%-10s  %5d  %10d  %12d  %6d  %5.1f%%\n",
 		essentials.Profile, essentials.ToolCount, essentials.DescTokens, essentials.SchemaTokens, essentials.TotalTokens, essentials.Percentage)
-	fmt.Println()
-	fmt.Printf("Savings (essentials vs full): %d tokens (%.1f%% reduction)\n", saved, pct)
-	fmt.Println()
-	fmt.Println("Badge written:")
-	fmt.Println("  ", badge)
+	fmt.Fprintln(stdout)
+	fmt.Fprintf(stdout, "Savings (essentials vs full): %d tokens (%.1f%% reduction)\n", saved, pct)
+	fmt.Fprintln(stdout)
+	fmt.Fprintln(stdout, "Badge written:")
+	fmt.Fprintln(stdout, "  ", badge)
+	return 0
 }
 
 // generateBadge creates a shields.io-style SVG badge with the given value color.

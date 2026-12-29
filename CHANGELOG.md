@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shortened text no longer ends in half a letter.** Text was cut by bytes, and a letter such as `ø` takes two, so a label, search snippet, code preview or message could end in `�` (found 29-12-2026). Text is now cut by whole characters. A search in text with rare letters that take more bytes in lower case could also fail with an internal error; that is fixed too.
 - **Stopping the HTTP server lets running requests finish.** The server was meant to give them 10 seconds, but the program ended as soon as the shutdown began, so they got no answer (found 29-12-2026). It now waits for them. A second Ctrl-C ends it at once.
 - **The docs no longer say that you can share boards within your own email domain by default.** `CONFIG.md` and `SECURITY.md` promised it, but Miro does not tell the server which email address a token belongs to, so `miro_share_board` has always refused every invitation until `MIRO_SHARE_ALLOWED_DOMAINS` or `MIRO_SHARE_ALLOWED_EMAILS` is set (found 29-12-2026). Sharing itself is unchanged. `CONFIG.md` now lists both variables.
+- **Homebrew installs the server on Linux with an ARM processor, and `brew test` passes.** The formula had only the Intel build for Linux, although every release has an ARM build too. Its test ran `--version`, a flag the server does not have, and expected exit code 1 where the server gives 2, so `brew test` failed on every system (found 29-12-2026). The test now runs `--help`.
 
 ## [1.26.0] - 2026-12-23
 

@@ -164,10 +164,10 @@ The full tool surface (110 tools) costs roughly **21.0K tokens** of preload; the
 
 | Profile | Tools | Preload tokens (est.) |
 |---|---|---|
-| `full` (default) | 110 | ~20,974 |
+| `full` (default) | 110 | ~21,039 |
 | `essentials` | 15 | ~3,035 |
 
-Savings: **~17,939 tokens (85.5% reduction)** when you opt into `essentials`. Description tokens are exact (JSON-marshaled); schema cost is estimated at 200 bytes per tool. Reproduce locally with `go run ./cmd/token-count/`.
+Savings: **~18,004 tokens (85.6% reduction)** when you opt into `essentials`. Description tokens are exact (JSON-marshaled); schema cost is estimated at 200 bytes per tool. Reproduce locally with `go run ./cmd/token-count/`.
 
 `miro_tool_search(query?, category?, limit?)` is registered in both profiles. It lists tools; it does not register them. It searches tool names, titles, descriptions, and categories with weighted keyword scoring (name 3×, title 2×, category 2.5×, description 1×), returns up to 50 matches, and never recommends itself. Use it when you don't know which tool to reach for, or to scope to a category before browsing. Empty query plus a category returns the category's tools alphabetically.
 

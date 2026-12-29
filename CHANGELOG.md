@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`miro_create_mindmap_node` no longer warns that Miro ignored the side when Miro kept it.** With `direction` set, every answer ended with "requested direction 'start' but Miro reported 'none'", also when Miro had put the node on that side (found 29-12-2026 on a live board). Miro's answer to a create leaves the side out, and the server took that for "ignored". It now reads the node back, one extra request and only when you ask for a side, and warns only when the side really differs. If that read fails, the message says so and still gives the node's ID. The tool description now also says that a position on the other side wins over `direction`, and that `left` without `x` and `y` puts the node on top of the root (both seen on the same board).
+
 ## [1.27.0] - 2026-12-29
 
 ### Changed

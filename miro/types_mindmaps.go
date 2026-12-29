@@ -28,7 +28,7 @@ type CreateMindmapNodeArgs struct {
 	X        float64 `json:"x,omitempty" jsonschema:"X position. Required for root nodes. For child nodes, supply x/y to override the API's default placement-on-top-of-parent and avoid overlap when creating multiple siblings."`
 	Y        float64 `json:"y,omitempty" jsonschema:"Y position. Required for root nodes. For child nodes, supply x/y to override the API's default placement."`
 
-	Direction string `json:"direction,omitempty" jsonschema:"Side of the root a direct child of the root grows on: left or start (left, or top in a vertical map), right or end (right, or bottom). Omit for Miro's default. Needs parent_id. Deeper nodes follow their branch's side."`
+	Direction string `json:"direction,omitempty" jsonschema:"Side of the root a direct child of the root grows on: left or start (left, or top in a vertical map), right or end (right, or bottom). Omit for Miro's default. Needs parent_id. Deeper nodes follow their branch's side. A position (x, y) on the other side wins."`
 }
 
 // CreateMindmapNodeResult contains the created mindmap node.
@@ -38,6 +38,7 @@ type CreateMindmapNodeResult struct {
 	Content  string `json:"content"`
 	ParentID string `json:"parent_id,omitempty"`
 	// Direction is the side Miro reports (start or end), not the one requested.
+	// It is empty when no side was requested: Miro's create response has none.
 	Direction string `json:"direction,omitempty"`
 	Message   string `json:"message"`
 }

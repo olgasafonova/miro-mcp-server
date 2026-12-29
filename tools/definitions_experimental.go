@@ -16,9 +16,9 @@ LAYOUT: Multiple children of the same parent stack at the same default position 
 PARAMETERS:
 - node_view: Currently only "text" is reliably supported. Other values may return 400.
 - x, y: Required for root nodes. Optional for children, but recommended when creating multiple siblings to override the API's default placement.
-- direction: "left" (or "start") or "right" (or "end"): the side of the root a branch grows on; in a vertical map start is top and end is bottom. Needs parent_id; rejected for a root. Set it on direct children of the root: deeper nodes follow their branch's side, and Miro may ignore a value that differs. Miro documents the field on reads only and has no update endpoint for mind map nodes, so the side cannot be changed later: check the returned direction and any WARNING in the message.
+- direction: "left" (or "start") or "right" (or "end"): the side of the root a branch grows on; in a vertical map start is top and end is bottom. Needs parent_id; rejected for a root. Set it on direct children of the root: deeper nodes follow their branch's side, and Miro may ignore a value that differs. Give x/y on that same side too: a position on the other side wins, and "left" without x/y lands on top of the root. The side cannot be changed later, so check the returned direction and any WARNING in the message.
 
-RETURNS: Node ID, parent node ID, direction Miro reports (start or end), and view link.
+RETURNS: Node ID, parent node ID, direction Miro reports (start or end) when you set one, and view link.
 
 FAILS WHEN: parent_id references a non-existent node on the board. board_id not found.`,
 	},

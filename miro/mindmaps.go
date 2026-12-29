@@ -63,8 +63,7 @@ func normalizeMindmapDirection(args CreateMindmapNodeArgs) (string, error) {
 }
 
 // mindmapDirectionMessage tells the caller when Miro did not apply the
-// requested side. Miro documents direction on reads only, so a create may
-// silently ignore it.
+// requested side, as it does when x and y put the node on the other one.
 func mindmapDirectionMessage(requested, reported string) string {
 	if requested == "" || requested == reported {
 		return ""
@@ -73,6 +72,23 @@ func mindmapDirectionMessage(requested, reported string) string {
 		reported = "none"
 	}
 	return fmt.Sprintf(". WARNING: requested direction '%s' but Miro reported '%s'", requested, reported)
+}
+
+// createdMindmapDirection returns the side a new node got, and a warning when
+// that is not the requested one. Miro's create response leaves the side out,
+// while a read right after it has it (checked live 29-12-2026), so a requested
+// side is read back. The node exists by then: a failed read goes into the
+// warning, because an error would invite the caller to create the node again.
+func (c *Client) createdMindmapDirection(ctx context.Context, boardID string, node mindmapNodeResponse, requested string) (string, string) {
+	reported := node.Data.Direction
+	if requested != "" && reported == "" {
+		read, err := c.GetMindmapNode(ctx, GetMindmapNodeArgs{BoardID: boardID, NodeID: node.ID})
+		if err != nil {
+			return "", fmt.Sprintf(". WARNING: the node was created, but its side could not be read back: %v", err)
+		}
+		reported = read.Direction
+	}
+	return reported, mindmapDirectionMessage(requested, reported)
 }
 
 // buildCreateMindmapNodeBody assembles the request body with the nested
@@ -141,14 +157,15 @@ func (c *Client) CreateMindmapNode(ctx context.Context, args CreateMindmapNodeAr
 		content = args.Content // fallback to input if response content is empty
 	}
 
+	// Validation has already run, so the error is always nil here.
 	requested, _ := normalizeMindmapDirection(args)
+	direction, warning := c.createdMindmapDirection(ctx, args.BoardID, node, requested)
 	result := CreateMindmapNodeResult{
 		ID:        node.ID,
 		ItemURL:   BuildItemURL(args.BoardID, node.ID),
 		Content:   content,
-		Direction: node.Data.Direction,
-		Message: fmt.Sprintf("Created mindmap node '%s'", truncate(args.Content, 30)) +
-			mindmapDirectionMessage(requested, node.Data.Direction),
+		Direction: direction,
+		Message:   fmt.Sprintf("Created mindmap node '%s'", truncate(args.Content, 30)) + warning,
 	}
 	if node.Parent != nil {
 		result.ParentID = node.Parent.ID

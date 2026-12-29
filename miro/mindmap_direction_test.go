@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -17,17 +18,20 @@ func directionNodeWire(direction string) map[string]interface{} {
 	return node
 }
 
-// directionClient records the POST body in got and answers every request
-// with a node reporting the given direction.
-func directionClient(t *testing.T, answered string, got *map[string]interface{}) *Client {
+// directionClient records the POST body in got. As Miro does (checked live
+// 29-12-2026), it answers a create without a direction and a read with the one
+// the node has.
+func directionClient(t *testing.T, kept string, got *map[string]interface{}) *Client {
 	t.Helper()
 	return newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			if err := json.NewDecoder(r.Body).Decode(got); err != nil {
-				t.Errorf("decode body: %v", err)
-			}
+		if r.Method != http.MethodPost {
+			writeJSON(w, directionNodeWire(kept))
+			return
 		}
-		writeJSON(w, directionNodeWire(answered))
+		if err := json.NewDecoder(r.Body).Decode(got); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(w, directionNodeWire(""))
 	})
 }
 
@@ -75,21 +79,68 @@ func TestCreateMindmapNode_OmitsDirectionByDefault(t *testing.T) {
 	}
 	_, present := sentDirection(body)
 	checkMindmapField(t, "data.direction present", present, false)
-	checkMindmapField(t, "Direction", result.Direction, "end")
+	checkMindmapField(t, "Direction", result.Direction, "")
 	checkMindmapField(t, "warning", strings.Contains(result.Message, "WARNING"), false)
 }
 
-// Miro documents direction on reads only, so a side it did not apply must be
-// reported rather than passed off as success.
+// A side Miro did not apply must be reported rather than passed off as
+// success. Miro does this when x and y put the node on the other side.
 func TestCreateMindmapNode_WarnsWhenDirectionNotApplied(t *testing.T) {
-	for _, answered := range []string{"end", ""} {
+	for kept, want := range map[string]string{"end": "Miro reported 'end'", "": "Miro reported 'none'"} {
 		var body map[string]interface{}
-		result, err := createWithDirection(directionClient(t, answered, &body), "root1", "left")
+		result, err := createWithDirection(directionClient(t, kept, &body), "root1", "left")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		checkMindmapField(t, "Direction", result.Direction, answered)
-		checkMindmapField(t, "warning", strings.Contains(result.Message, "WARNING"), true)
+		checkMindmapField(t, "Direction", result.Direction, kept)
+		checkMindmapField(t, "warning names the side", strings.Contains(result.Message, want), true)
+	}
+}
+
+// The node exists once the create succeeds. If reading its side back fails, the
+// caller still needs the ID, and an error would invite a second create.
+func TestCreateMindmapNode_KeepsNodeWhenReadBackFails(t *testing.T) {
+	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "{}", http.StatusNotFound)
+			return
+		}
+		writeJSON(w, directionNodeWire(""))
+	})
+	result, err := createWithDirection(client, "root1", "left")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	checkMindmapField(t, "ID", result.ID, "n1")
+	checkMindmapField(t, "warning", strings.Contains(result.Message, "WARNING: the node was created, but its side could not be read back"), true)
+}
+
+// The extra read is only for a side the create response left open.
+func TestCreateMindmapNode_ReadsBackOnlyWhenNeeded(t *testing.T) {
+	cases := []struct {
+		name, requested, answered string
+		reads                     int
+	}{
+		{"no side requested", "", "", 0},
+		{"create response has the side", "left", "start", 0},
+		{"create response has no side", "left", "", 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var reads atomic.Int32
+			client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost {
+					reads.Add(1)
+					writeJSON(w, directionNodeWire("start"))
+					return
+				}
+				writeJSON(w, directionNodeWire(tc.answered))
+			})
+			if _, err := createWithDirection(client, "root1", tc.requested); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			checkMindmapField(t, "reads", int(reads.Load()), tc.reads)
+		})
 	}
 }
 

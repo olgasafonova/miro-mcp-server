@@ -77,7 +77,7 @@ RETURNS: Preview image URL for the board.`,
 		Category: "export",
 		Description: `Export boards to PDF, SVG, or HTML. ENTERPRISE ONLY.
 
-RETURNS: Export job ID and initial status. Poll with miro_get_export_job_status.
+RETURNS: Export job ID and request ID. Poll with miro_get_export_job_status.
 
 FAILS WHEN: Not on Enterprise plan. No board_ids provided. More than 50 boards. Invalid format (must be pdf, svg, or html).`,
 	},
@@ -89,28 +89,30 @@ FAILS WHEN: Not on Enterprise plan. No board_ids provided. More than 50 boards. 
 		ReadOnly: true,
 		Description: `Check the progress of a board export job. Call after miro_create_export_job. ENTERPRISE ONLY.
 
-USE WHEN: Polling an export job started with miro_create_export_job. Call repeatedly until status is "completed" or "failed".
+USE WHEN: Polling an export job started with miro_create_export_job. Call repeatedly until status is FINISHED or CANCELLED.
 
 PARAMETERS:
 - org_id: Required. Same organization ID used in miro_create_export_job.
 - job_id: Required. Job ID returned by miro_create_export_job.
 
-RETURNS: Job ID, status (in_progress, completed, failed), progress percentage, and boards exported/total count.
+RETURNS: Job ID and status (CREATED, IN_PROGRESS, CANCELLED, FINISHED).
 
 NEXT STEPS BY STATUS:
-- in_progress: Wait a few seconds, then poll again
-- completed: Call miro_get_export_job_results to get download links
-- failed: Export failed; check board IDs and permissions
+- CREATED, IN_PROGRESS: Wait a few seconds, then poll again
+- FINISHED: Call miro_get_export_job_results to see which boards exported and get download links
+- CANCELLED: No more results will come; start a new export job if the boards are still needed
 
 FAILS WHEN: Not on Enterprise plan. Invalid org_id or job_id.`,
 	},
 	{
-		Name:        "miro_get_export_job_results",
-		Method:      "GetExportJobResults",
-		Title:       "Get Export Job Results",
-		Category:    "export",
-		ReadOnly:    true,
-		Description: `Get download links for completed export. ENTERPRISE ONLY. Links expire in 15 min; call again to regenerate.`,
+		Name:     "miro_get_export_job_results",
+		Method:   "GetExportJobResults",
+		Title:    "Get Export Job Results",
+		Category: "export",
+		ReadOnly: true,
+		Description: `Get download links for completed export. ENTERPRISE ONLY. Links expire in 15 min; call again to regenerate.
+
+RETURNS: For each board, a status (SUCCESS, ERROR, CANCELLED, SCHEDULED, CREATED) and either a download link or an error message. Error type TEMPORARY is worth retrying; FATAL is not.`,
 	},
 }
 

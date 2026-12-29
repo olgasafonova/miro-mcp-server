@@ -4,20 +4,12 @@ package miro
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
-	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
-
-// newExportTestClient starts a test server with the given handler and returns
-// a client pointed at it. The server is closed automatically at test end.
-func newExportTestClient(t *testing.T, handler http.HandlerFunc) *Client {
-	t.Helper()
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	return newTestClientWithServer(server.URL)
-}
 
 // checkExportField fails the test when got differs from want.
 func checkExportField[T comparable](t *testing.T, name string, got, want T) {
@@ -27,29 +19,48 @@ func checkExportField[T comparable](t *testing.T, name string, got, want T) {
 	}
 }
 
-func TestCreateExportJob_Success(t *testing.T) {
-	client := newExportTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		checkExportField(t, "method", r.Method, http.MethodPost)
-		checkExportField(t, "path", r.URL.Path, "/orgs/org123/boards/export/jobs")
-		w.WriteHeader(http.StatusCreated)
-		writeJSON(w, map[string]interface{}{
-			"id":        "job123",
-			"status":    "pending",
-			"requestId": "req456",
-		})
-	})
+// The answers below have the shape that Miro documents and that its own client
+// (@mirohq/miro-api) reads. Export needs an Enterprise plan, so these have not
+// been seen live.
 
-	result, err := client.CreateExportJob(context.Background(), CreateExportJobArgs{
-		OrgID:    "org123",
-		BoardIDs: []string{"board1", "board2"},
-		Format:   "pdf",
+func TestCreateExportJob_Success(t *testing.T) {
+	const requestID = "5f1b7e0a-0000-4000-8000-000000000001"
+	c, fake := newFakeMiro(t, always(http.StatusOK, `{"jobId":"job123"}`))
+
+	result, err := c.CreateExportJob(t.Context(), CreateExportJobArgs{
+		OrgID:     "org123",
+		BoardIDs:  []string{"board1", "board2"},
+		RequestID: requestID,
+		Format:    "html",
 	})
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	checkExportField(t, "JobID", result.JobID, "job123")
-	checkExportField(t, "Status", result.Status, "pending")
+	checkExportField(t, "RequestID", result.RequestID, requestID)
+
+	sent := fake.only(t)
+	checkExportField(t, "method", sent.method, http.MethodPost)
+	checkExportField(t, "path", sent.path, "/orgs/org123/boards/export/jobs")
+	checkExportField(t, "query", sent.query, "request_id="+requestID)
+	want := map[string]any{"boardIds": []any{"board1", "board2"}, "boardFormat": "HTML"}
+	if !reflect.DeepEqual(sent.body, want) {
+		t.Errorf("sent %v, want %v", sent.body, want)
+	}
+}
+
+func TestCreateExportJob_ExportsToPDFByDefault(t *testing.T) {
+	c, fake := newFakeMiro(t, always(http.StatusOK, `{"jobId":"job123"}`))
+
+	result, err := c.CreateExportJob(t.Context(), CreateExportJobArgs{OrgID: "org123", BoardIDs: []string{"board1"}})
+
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	sent := fake.only(t)
+	checkExportField(t, "boardFormat", dig(sent.body, "boardFormat"), any("PDF"))
+	checkExportField(t, "query", sent.query, "request_id="+result.RequestID)
 }
 
 // TestExportJob_ValidationErrors covers input validation across the export
@@ -103,89 +114,68 @@ func TestExportJob_ValidationErrors(t *testing.T) {
 }
 
 func TestGetExportJobStatus_Success(t *testing.T) {
-	client := newExportTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		checkExportField(t, "method", r.Method, http.MethodGet)
-		checkExportField(t, "path", r.URL.Path, "/orgs/org123/boards/export/jobs/job456")
-		writeJSON(w, map[string]interface{}{
-			"id":             "job456",
-			"status":         "in_progress",
-			"progress":       50,
-			"boardsTotal":    10,
-			"boardsExported": 5,
-		})
-	})
+	c, fake := newFakeMiro(t, always(http.StatusOK, `{"jobStatus":"IN_PROGRESS"}`))
 
-	result, err := client.GetExportJobStatus(context.Background(), GetExportJobStatusArgs{
-		OrgID: "org123",
-		JobID: "job456",
-	})
+	result, err := c.GetExportJobStatus(t.Context(), GetExportJobStatusArgs{OrgID: "org123", JobID: "job456"})
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	checkExportField(t, "Status", result.Status, "in_progress")
-	checkExportField(t, "Progress", result.Progress, 50)
-	checkExportField(t, "BoardsExported", result.BoardsExported, 5)
+	checkExportField(t, "path", fake.only(t).path, "/orgs/org123/boards/export/jobs/job456")
+	// The whole answer: nothing about progress or dates, which Miro does not send.
+	got, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkExportField(t, "result", string(got), `{"job_id":"job456","status":"IN_PROGRESS","message":"Export job job456: IN_PROGRESS"}`)
 }
 
 func TestGetExportJobResults_Success(t *testing.T) {
-	client := newExportTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		checkExportField(t, "method", r.Method, http.MethodGet)
-		checkExportField(t, "path", r.URL.Path, "/orgs/org123/boards/export/jobs/job456/results")
-		writeJSON(w, map[string]interface{}{
-			"id":     "job456",
-			"status": "completed",
-			"data": []map[string]interface{}{
-				{
-					"boardId":     "board1",
-					"boardName":   "Board One",
-					"downloadUrl": "https://download.miro.com/exports/board1.pdf",
-					"format":      "pdf",
-				},
-				{
-					"boardId":     "board2",
-					"boardName":   "Board Two",
-					"downloadUrl": "https://download.miro.com/exports/board2.pdf",
-					"format":      "pdf",
-				},
-			},
-		})
-	})
+	c, fake := newFakeMiro(t, always(http.StatusOK, `{"jobId":"job456","results":[
+		{"boardId":"board1","status":"SUCCESS","exportLink":"https://example.com/board1.zip"},
+		{"boardId":"board2","status":"ERROR","errorMessage":"board not found","errorType":"FATAL"}
+	]}`))
 
-	result, err := client.GetExportJobResults(context.Background(), GetExportJobResultsArgs{
-		OrgID: "org123",
-		JobID: "job456",
-	})
+	result, err := c.GetExportJobResults(t.Context(), GetExportJobResultsArgs{OrgID: "org123", JobID: "job456"})
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	checkExportField(t, "Status", result.Status, "completed")
-	checkExportField(t, "Boards count", len(result.Boards), 2)
-	checkExportField(t, "download URL", result.Boards[0].DownloadURL, "https://download.miro.com/exports/board1.pdf")
+	checkExportField(t, "path", fake.only(t).path, "/orgs/org123/boards/export/jobs/job456/results")
+	want := GetExportJobResultsResult{
+		JobID: "job456",
+		Boards: []ExportedBoard{
+			{BoardID: "board1", Status: "SUCCESS", DownloadURL: "https://example.com/board1.zip"},
+			{BoardID: "board2", Status: "ERROR", ErrorMessage: "board not found", ErrorType: "FATAL"},
+		},
+		ExpiresIn: "15 minutes",
+		Message:   "1 of 2 board(s) ready for download",
+	}
+	if !reflect.DeepEqual(result, want) {
+		t.Errorf("got  %+v\nwant %+v", result, want)
+	}
 }
 
-func TestGetExportJobResults_NotCompleted(t *testing.T) {
-	client := newExportTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]interface{}{
-			"id":     "job456",
-			"status": "in_progress",
+func TestGetExportJobResults_NothingToDownload(t *testing.T) {
+	for name, tt := range map[string]struct{ answer, message string }{
+		"no results yet":   {`{"jobId":"job456"}`, "miro_get_export_job_status"},
+		"every one failed": {`{"jobId":"job456","results":[{"boardId":"board1","status":"ERROR"}]}`, "0 of 1 board(s) ready"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, _ := newFakeMiro(t, always(http.StatusOK, tt.answer))
+
+			result, err := c.GetExportJobResults(t.Context(), GetExportJobResultsArgs{OrgID: "org123", JobID: "job456"})
+
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			checkExportField(t, "ExpiresIn", result.ExpiresIn, "")
+			if !strings.Contains(result.Message, tt.message) {
+				t.Errorf("message %q lacks %q", result.Message, tt.message)
+			}
+			if result.Boards == nil {
+				t.Error("boards is null in JSON, want a list")
+			}
 		})
-	})
-
-	result, err := client.GetExportJobResults(context.Background(), GetExportJobResultsArgs{
-		OrgID: "org123",
-		JobID: "job456",
-	})
-
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	checkExportField(t, "Status", result.Status, "in_progress")
-	if result.Boards != nil {
-		t.Error("expected nil Boards for incomplete job")
-	}
-	if !strings.Contains(result.Message, "not yet available") {
-		t.Errorf("expected 'not yet available' message, got: %s", result.Message)
 	}
 }

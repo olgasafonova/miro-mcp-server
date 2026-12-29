@@ -24,7 +24,6 @@ func (m *MockClient) CreateExportJob(ctx context.Context, args miro.CreateExport
 	m.recordCall("CreateExportJob", args)
 	return stub(ctx, m.CreateExportJobFn, args, miro.CreateExportJobResult{
 		JobID:     "export-job-123",
-		Status:    "in_progress",
 		RequestID: "request-123",
 		Message:   fmt.Sprintf("Export job created for %d board(s)", len(args.BoardIDs)),
 	})
@@ -33,30 +32,25 @@ func (m *MockClient) CreateExportJob(ctx context.Context, args miro.CreateExport
 func (m *MockClient) GetExportJobStatus(ctx context.Context, args miro.GetExportJobStatusArgs) (miro.GetExportJobStatusResult, error) {
 	m.recordCall("GetExportJobStatus", args)
 	return stub(ctx, m.GetExportJobStatusFn, args, miro.GetExportJobStatusResult{
-		JobID:          args.JobID,
-		Status:         "completed",
-		Progress:       100,
-		BoardsTotal:    2,
-		BoardsExported: 2,
-		Message:        "Export job completed: 2/2 boards exported",
+		JobID:   args.JobID,
+		Status:  "FINISHED",
+		Message: "Export job " + args.JobID + ": FINISHED",
 	})
 }
 
 func (m *MockClient) GetExportJobResults(ctx context.Context, args miro.GetExportJobResultsArgs) (miro.GetExportJobResultsResult, error) {
 	m.recordCall("GetExportJobResults", args)
 	return stub(ctx, m.GetExportJobResultsFn, args, miro.GetExportJobResultsResult{
-		JobID:  args.JobID,
-		Status: "completed",
+		JobID: args.JobID,
 		Boards: []miro.ExportedBoard{
 			{
 				BoardID:     "board1",
-				BoardName:   "Test Board 1",
-				DownloadURL: "https://miro.com/export/board1.pdf",
-				Format:      "pdf",
+				Status:      "SUCCESS",
+				DownloadURL: "https://miro.com/export/board1.zip",
 			},
 		},
 		ExpiresIn: "15 minutes",
-		Message:   "Export completed: 1 board(s) ready for download",
+		Message:   "1 of 1 board(s) ready for download",
 	})
 }
 

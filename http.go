@@ -76,11 +76,18 @@ func runHTTPServer(opts httpServerOpts) error {
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
-	go gracefulShutdown(opts.logger, httpServer, signals)
+	shutdownDone := make(chan struct{})
+	go func() {
+		defer close(shutdownDone)
+		gracefulShutdown(opts.logger, httpServer, signals)
+	}()
 
 	if err := httpServer.ListenAndServe(); err != http.ErrServerClosed {
 		return fmt.Errorf("HTTP server error: %w", err)
 	}
+	// ListenAndServe returns when the shutdown starts, not when it is done. The
+	// process ends after this function, so wait for the requests still running.
+	<-shutdownDone
 	return nil
 }
 
@@ -221,9 +228,11 @@ func logHTTPSecurityWarnings(opts httpServerOpts) {
 }
 
 // gracefulShutdown blocks until a stop signal arrives, then shuts down the HTTP
-// server allowing 10 seconds for in-flight requests to complete.
-func gracefulShutdown(logger *slog.Logger, httpServer *http.Server, signals <-chan os.Signal) {
+// server allowing 10 seconds for in-flight requests to complete. A second
+// signal ends the process at once.
+func gracefulShutdown(logger *slog.Logger, httpServer *http.Server, signals chan os.Signal) {
 	sig := <-signals
+	signal.Stop(signals)
 	logger.Info("Received shutdown signal", "signal", sig)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

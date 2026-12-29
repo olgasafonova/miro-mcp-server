@@ -139,7 +139,7 @@ type Client struct {
 type UserInfo struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
-	Email string `json:"email"`
+	Email string `json:"email"` // empty after ValidateToken: Miro's boards list has no email addresses
 }
 
 // NewClient creates a new Miro API client with the given configuration.

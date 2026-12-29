@@ -97,7 +97,7 @@ func parseCodeWidgetSummaries(entries []json.RawMessage) []CodeWidgetSummary {
 			ID:          widget.ID,
 			Title:       widget.Data.Title,
 			Language:    widget.Data.Language,
-			CodePreview: truncateCodeWidget(widget.Data.Code, codeWidgetPreviewLength),
+			CodePreview: truncate(widget.Data.Code, codeWidgetPreviewLength),
 		}
 		if widget.Parent != nil {
 			summary.ParentID = widget.Parent.ID

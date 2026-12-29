@@ -1,6 +1,7 @@
 package diagrams
 
 import (
+	"slices"
 	"sort"
 )
 
@@ -87,74 +88,75 @@ func edgeRefersToKnownNodes(diagram *Diagram, edge *Edge) bool {
 	return true
 }
 
-// findRoots returns nodes with no incoming edges. If none exist, returns one
-// arbitrary node so layer assignment can still proceed.
-func findRoots(diagram *Diagram, incoming map[string][]string) []string {
-	var roots []string
-	for id := range diagram.Nodes {
-		if len(incoming[id]) == 0 {
-			roots = append(roots, id)
-		}
-	}
-	if len(roots) > 0 {
-		return roots
-	}
-	for id := range diagram.Nodes {
-		return []string{id}
-	}
-	return roots
+// layerWalk follows a diagram's arrows from node to node to sort the nodes into
+// layers. It leaves out each arrow that closes a loop: with that arrow, every
+// node on the loop would have to come after itself.
+type layerWalk struct {
+	outgoing map[string][]string
+	forward  map[string][]string // the arrows that close no loop, for each node seen
+	onPath   map[string]bool     // the nodes between the start of the walk and here
+	finished []string            // nodes in the order the walk left them
 }
 
-// bfsLayers walks the graph from each root, assigning longest-path layer
-// numbers along outgoing edges.
-func bfsLayers(roots []string, outgoing map[string][]string) map[string]int {
-	nodeLayer := make(map[string]int)
-	queue := make([]string, 0, len(roots))
-	for _, root := range roots {
-		nodeLayer[root] = 0
-		queue = append(queue, root)
+func (w *layerWalk) visit(id string) {
+	if _, seen := w.forward[id]; seen {
+		return
 	}
-
-	for len(queue) > 0 {
-		node := queue[0]
-		queue = queue[1:]
-		layer := nodeLayer[node]
-		for _, neighbor := range outgoing[node] {
-			newLayer := layer + 1
-			if existing, ok := nodeLayer[neighbor]; !ok || existing < newLayer {
-				nodeLayer[neighbor] = newLayer
-				queue = append(queue, neighbor)
-			}
+	w.forward[id] = []string{}
+	w.onPath[id] = true
+	for _, next := range w.outgoing[id] {
+		if !w.onPath[next] {
+			w.forward[id] = append(w.forward[id], next)
+			w.visit(next)
 		}
 	}
-
-	// Disconnected components default to layer 0.
-	for id := range nodeLayer {
-		_ = id
-	}
-	return nodeLayer
+	w.onPath[id] = false
+	w.finished = append(w.finished, id)
 }
 
-// groupByLayer collapses a per-node layer map into a layer-indexed slice of
-// node IDs.
-func groupByLayer(diagram *Diagram, nodeLayer map[string]int) map[int][]string {
-	layers := make(map[int][]string)
-	for id := range diagram.Nodes {
-		layer, ok := nodeLayer[id]
-		if !ok {
-			layer = 0
+// longestPaths returns, for each node, the number of arrows on the longest way
+// to it. The walk leaves a node after everything behind it, so going backward
+// through the finished nodes settles each one before the nodes it points to.
+func (w *layerWalk) longestPaths() map[string]int {
+	layer := make(map[string]int)
+	for _, id := range slices.Backward(w.finished) {
+		for _, next := range w.forward[id] {
+			layer[next] = max(layer[next], layer[id]+1)
 		}
-		layers[layer] = append(layers[layer], id)
 	}
-	return layers
+	return layer
 }
 
-// assignLayers assigns each node to a layer using longest path.
+// walkStarts lists the nodes to start from: those that no arrow points to, then
+// the rest, for loops that nothing leads into. Both follow the order of the
+// arrows, so the same diagram always gets the same layers.
+func walkStarts(edges []*Edge, incoming map[string][]string) []string {
+	var first, rest []string
+	for _, edge := range edges {
+		if len(incoming[edge.FromID]) == 0 {
+			first = append(first, edge.FromID)
+		} else {
+			rest = append(rest, edge.FromID)
+		}
+	}
+	return append(first, rest...)
+}
+
+// assignLayers assigns each node to a layer using longest path. A node without
+// arrows goes in the first layer.
 func assignLayers(diagram *Diagram) map[int][]string {
 	adj := buildAdjacency(diagram)
-	roots := findRoots(diagram, adj.incoming)
-	nodeLayer := bfsLayers(roots, adj.outgoing)
-	return groupByLayer(diagram, nodeLayer)
+	walk := layerWalk{outgoing: adj.outgoing, forward: map[string][]string{}, onPath: map[string]bool{}}
+	for _, id := range walkStarts(diagram.Edges, adj.incoming) {
+		walk.visit(id)
+	}
+
+	nodeLayer := walk.longestPaths()
+	layers := make(map[int][]string)
+	for id := range diagram.Nodes {
+		layers[nodeLayer[id]] = append(layers[nodeLayer[id]], id)
+	}
+	return layers
 }
 
 // sortedLayerNums returns layer indices in ascending order.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 )
 
 // =============================================================================
@@ -200,30 +201,29 @@ func createSnippet(content, query string, contextLen int) string {
 		return truncate(content, contextLen*2)
 	}
 
-	start := idx - contextLen
-	if start < 0 {
-		start = 0
-	}
-	end := idx + len(query) + contextLen
-	if end > len(content) {
-		end = len(content)
-	}
+	// Count in characters: a byte position can fall inside a letter such as "ø",
+	// and some letters take more bytes in lower case.
+	chars := []rune(content)
+	match := utf8.RuneCountInString(lowerContent[:idx])
+	start := max(match-contextLen, 0)
+	end := min(match+utf8.RuneCountInString(query)+contextLen, len(chars))
 
-	snippet := content[start:end]
+	snippet := string(chars[start:end])
 	if start > 0 {
 		snippet = "..." + snippet
 	}
-	if end < len(content) {
+	if end < len(chars) {
 		snippet = snippet + "..."
 	}
 
 	return snippet
 }
 
-// truncate shortens a string to max length with ellipsis.
+// truncate shortens a string to max characters with ellipsis.
 func truncate(s string, max int) string {
-	if len(s) <= max {
+	chars := []rune(s)
+	if len(chars) <= max {
 		return s
 	}
-	return s[:max-3] + "..."
+	return string(chars[:max-3]) + "..."
 }

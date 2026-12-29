@@ -47,10 +47,7 @@ func svgLabel(content string) string {
 	replacer := strings.NewReplacer("<p>", "", "</p>", " ", "<br>", " ", "<br/>", " ")
 	s := strings.TrimSpace(replacer.Replace(content))
 	const maxLabel = 60
-	if len(s) > maxLabel {
-		s = s[:maxLabel-3] + "..."
-	}
-	return s
+	return truncate(s, maxLabel)
 }
 
 // svgBounds tracks the bounding box of rendered items so the viewBox can be

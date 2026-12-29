@@ -84,15 +84,6 @@ func validateCodeWidgetData(f codeWidgetWriteFields) error {
 	return nil
 }
 
-// truncateCodeWidget shortens a string to max length with ellipsis.
-// Local copy per file to avoid import cycles, matching mindmaps.go.
-func truncateCodeWidget(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	return s[:max-3] + "..."
-}
-
 // buildCodeWidgetData assembles the data block from optional fields; returns
 // nil when no data field is set.
 func buildCodeWidgetData(code, language, title string, lineNumbersVisible *bool) map[string]interface{} {
@@ -191,7 +182,7 @@ func codeWidgetLabel(title, code string) string {
 	if title != "" {
 		return title
 	}
-	return truncateCodeWidget(code, 30)
+	return truncate(code, 30)
 }
 
 // CreateCodeWidget creates a code widget on a board.

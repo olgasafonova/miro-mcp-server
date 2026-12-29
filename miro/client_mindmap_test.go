@@ -261,25 +261,6 @@ func TestMindmapNode_EmptyArgs(t *testing.T) {
 	}
 }
 
-func TestTruncateMindmap(t *testing.T) {
-	tests := []struct {
-		input  string
-		max    int
-		expect string
-	}{
-		{"short", 10, "short"},
-		{"exactly ten", 10, "exactly..."},
-		{"longer string", 10, "longer ..."},
-	}
-
-	for _, tt := range tests {
-		result := truncateMindmap(tt.input, tt.max)
-		if result != tt.expect {
-			t.Errorf("truncateMindmap(%q, %d) = %q, want %q", tt.input, tt.max, result, tt.expect)
-		}
-	}
-}
-
 func TestGetMindmapNode_Success(t *testing.T) {
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkMindmapField(t, "method", r.Method, http.MethodGet)

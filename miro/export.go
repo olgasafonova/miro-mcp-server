@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -112,30 +114,26 @@ func (c *Client) CreateExportJob(ctx context.Context, args CreateExportJobArgs) 
 	}
 
 	reqBody := map[string]interface{}{
-		"boardIds":  args.BoardIDs,
-		"requestId": requestID,
-		"format":    format,
+		"boardIds":    args.BoardIDs,
+		"boardFormat": strings.ToUpper(format),
 	}
 
-	path := fmt.Sprintf("/orgs/%s/boards/export/jobs", args.OrgID)
+	path := fmt.Sprintf("/orgs/%s/boards/export/jobs?request_id=%s", args.OrgID, url.QueryEscape(requestID))
 	respBody, err := c.request(ctx, http.MethodPost, path, reqBody)
 	if err != nil {
 		return CreateExportJobResult{}, fmt.Errorf("failed to create export job (requires Enterprise plan): %w", err)
 	}
 
 	var resp struct {
-		ID        string `json:"id"`
-		Status    string `json:"status"`
-		RequestID string `json:"requestId"`
+		JobID string `json:"jobId"`
 	}
 	if err := json.Unmarshal(respBody, &resp); err != nil {
 		return CreateExportJobResult{}, fmt.Errorf("failed to parse response: %w", err)
 	}
 
 	return CreateExportJobResult{
-		JobID:     resp.ID,
-		Status:    resp.Status,
-		RequestID: resp.RequestID,
+		JobID:     resp.JobID,
+		RequestID: requestID,
 		Message:   fmt.Sprintf("Export job created for %d board(s)", len(args.BoardIDs)),
 	}, nil
 }
@@ -157,30 +155,16 @@ func (c *Client) GetExportJobStatus(ctx context.Context, args GetExportJobStatus
 	}
 
 	var resp struct {
-		ID             string `json:"id"`
-		Status         string `json:"status"`
-		Progress       int    `json:"progress,omitempty"`
-		BoardsTotal    int    `json:"boardsTotal,omitempty"`
-		BoardsExported int    `json:"boardsExported,omitempty"`
-		CreatedAt      string `json:"createdAt,omitempty"`
-		FinishedAt     string `json:"finishedAt,omitempty"`
+		JobStatus string `json:"jobStatus"`
 	}
 	if err := json.Unmarshal(respBody, &resp); err != nil {
 		return GetExportJobStatusResult{}, fmt.Errorf("failed to parse response: %w", err)
 	}
 
-	message := fmt.Sprintf("Export job %s: %s", resp.ID, resp.Status)
-	if resp.Status == "in_progress" && resp.BoardsTotal > 0 {
-		message = fmt.Sprintf("Export job in progress: %d/%d boards exported", resp.BoardsExported, resp.BoardsTotal)
-	}
-
 	return GetExportJobStatusResult{
-		JobID:          resp.ID,
-		Status:         resp.Status,
-		Progress:       resp.Progress,
-		BoardsTotal:    resp.BoardsTotal,
-		BoardsExported: resp.BoardsExported,
-		Message:        message,
+		JobID:   args.JobID,
+		Status:  resp.JobStatus,
+		Message: fmt.Sprintf("Export job %s: %s", args.JobID, resp.JobStatus),
 	}, nil
 }
 
@@ -202,47 +186,48 @@ func (c *Client) GetExportJobResults(ctx context.Context, args GetExportJobResul
 	}
 
 	var resp struct {
-		ID     string `json:"id"`
-		Status string `json:"status"`
-		Data   []struct {
-			BoardID     string `json:"boardId"`
-			BoardName   string `json:"boardName"`
-			DownloadURL string `json:"downloadUrl"`
-			ExpiresAt   string `json:"expiresAt,omitempty"`
-			FileSize    int64  `json:"fileSize,omitempty"`
-			Format      string `json:"format,omitempty"`
-		} `json:"data"`
+		Results []struct {
+			BoardID      string `json:"boardId"`
+			Status       string `json:"status"`
+			ExportLink   string `json:"exportLink"`
+			ErrorMessage string `json:"errorMessage"`
+			ErrorType    string `json:"errorType"`
+		} `json:"results"`
 	}
 	if err := json.Unmarshal(respBody, &resp); err != nil {
 		return GetExportJobResultsResult{}, fmt.Errorf("failed to parse response: %w", err)
 	}
 
-	if resp.Status != "completed" {
-		return GetExportJobResultsResult{
-			JobID:   resp.ID,
-			Status:  resp.Status,
-			Boards:  nil,
-			Message: fmt.Sprintf("Export job is %s, results not yet available", resp.Status),
-		}, nil
-	}
-
-	boards := make([]ExportedBoard, len(resp.Data))
-	for i, b := range resp.Data {
+	boards := make([]ExportedBoard, len(resp.Results))
+	ready := 0
+	for i, b := range resp.Results {
 		boards[i] = ExportedBoard{
-			BoardID:     b.BoardID,
-			BoardName:   b.BoardName,
-			DownloadURL: b.DownloadURL,
-			ExpiresAt:   b.ExpiresAt,
-			FileSize:    b.FileSize,
-			Format:      b.Format,
+			BoardID:      b.BoardID,
+			Status:       b.Status,
+			DownloadURL:  b.ExportLink,
+			ErrorMessage: b.ErrorMessage,
+			ErrorType:    b.ErrorType,
+		}
+		if b.ExportLink != "" {
+			ready++
 		}
 	}
+	return summarizeExport(args.JobID, boards, ready), nil
+}
 
-	return GetExportJobResultsResult{
-		JobID:     resp.ID,
-		Status:    resp.Status,
-		Boards:    boards,
-		ExpiresIn: "15 minutes",
-		Message:   fmt.Sprintf("Export completed: %d board(s) ready for download", len(boards)),
-	}, nil
+// summarizeExport builds the result for an export in which ready of the boards
+// have a download link.
+func summarizeExport(jobID string, boards []ExportedBoard, ready int) GetExportJobResultsResult {
+	result := GetExportJobResultsResult{
+		JobID:   jobID,
+		Boards:  boards,
+		Message: fmt.Sprintf("%d of %d board(s) ready for download", ready, len(boards)),
+	}
+	if ready > 0 {
+		result.ExpiresIn = "15 minutes"
+	}
+	if len(boards) == 0 {
+		result.Message = "No results yet. Check the job with miro_get_export_job_status."
+	}
+	return result
 }

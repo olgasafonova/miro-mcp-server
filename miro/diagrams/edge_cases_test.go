@@ -63,6 +63,21 @@ func TestConverters_SkipEdgesToUnknownNodes(t *testing.T) {
 	}
 }
 
+func TestConvertSequence_KeepsParticipantsLeftToRight(t *testing.T) {
+	d, err := ParseMermaid("sequenceDiagram\nZoe->>Mia: hi\nMia->>Ada: hi\nAda->>Tom: hi")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var names []string
+	for _, header := range ConvertSequenceToMiro(d).Shapes[:4] {
+		names = append(names, header.Content)
+	}
+	if want := []string{"Zoe", "Mia", "Ada", "Tom"}; !slices.Equal(names, want) {
+		t.Errorf("participants run %v, want %v", names, want)
+	}
+}
+
 func TestLayout_IgnoresEdgesToUnknownNodes(t *testing.T) {
 	d := diagramOf([]string{"A", "B"}, [2]string{"A", "B"}, [2]string{"A", "ghost"}, [2]string{"ghost", "B"})
 

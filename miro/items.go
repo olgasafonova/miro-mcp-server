@@ -21,6 +21,9 @@ func (c *Client) ListItems(ctx context.Context, args ListItemsArgs) (ListItemsRe
 	if err := ValidateBoardID(args.BoardID); err != nil {
 		return ListItemsResult{}, err
 	}
+	if err := validateItemTypeFilter(args.Type); err != nil {
+		return ListItemsResult{}, err
+	}
 
 	respBody, err := c.request(ctx, http.MethodGet, buildListItemsPath(args), nil)
 	if err != nil {
@@ -51,6 +54,20 @@ func (c *Client) ListItems(ctx context.Context, args ListItemsArgs) (ListItemsRe
 		HasMore: resp.Cursor != "",
 		Cursor:  resp.Cursor,
 	}, nil
+}
+
+// validateItemTypeFilter rejects type=connector before it reaches the items
+// endpoint, which answers it with a bare "Bad Request" (checked live
+// 29-12-2026), and names the tool that does list connectors.
+//
+// Unlike the other enum checks in this package it does not reject every
+// unlisted value: Miro adds item types over time, and a type this server does
+// not know yet may well work.
+func validateItemTypeFilter(itemType string) error {
+	if strings.EqualFold(itemType, "connector") {
+		return fmt.Errorf("type %q is invalid: Miro does not list connectors as items, use miro_list_connectors", itemType)
+	}
+	return nil
 }
 
 // buildListItemsPath assembles the items-list URL with query parameters,

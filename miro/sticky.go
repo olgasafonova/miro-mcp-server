@@ -162,22 +162,32 @@ func (c *Client) UpdateSticky(ctx context.Context, args UpdateStickyArgs) (Updat
 }
 
 // normalizeStickyColor converts color names to Miro's expected format.
+//
+// A name Miro has maps to itself. Miro keeps a full and a light version of
+// yellow, green, blue and pink as separate colors, so "green" must not become
+// "light_green". Only the names Miro does not have are translated.
 func normalizeStickyColor(color string) string {
-	// Miro uses specific color names
 	colorMap := map[string]string{
-		"yellow":     "light_yellow",
-		"green":      "light_green",
-		"blue":       "light_blue",
-		"pink":       "light_pink",
-		"purple":     "violet",
-		"orange":     "orange",
-		"red":        "red",
-		"gray":       "gray",
-		"grey":       "gray",
-		"cyan":       "cyan",
-		"dark_green": "dark_green",
-		"dark_blue":  "dark_blue",
-		"black":      "black",
+		"yellow":       "yellow",
+		"light_yellow": "light_yellow",
+		"green":        "green",
+		"light_green":  "light_green",
+		"dark_green":   "dark_green",
+		"blue":         "blue",
+		"light_blue":   "light_blue",
+		"dark_blue":    "dark_blue",
+		"pink":         "pink",
+		"light_pink":   "light_pink",
+		"violet":       "violet",
+		"orange":       "orange",
+		"red":          "red",
+		"gray":         "gray",
+		"cyan":         "cyan",
+		"black":        "black",
+
+		// Not Miro names.
+		"purple": "violet",
+		"grey":   "gray",
 	}
 
 	lower := strings.ToLower(color)

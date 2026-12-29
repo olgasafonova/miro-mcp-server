@@ -256,6 +256,9 @@ func (c *Client) GetFrameItems(ctx context.Context, args GetFrameItemsArgs) (Get
 	if args.FrameID == "" {
 		return GetFrameItemsResult{}, fmt.Errorf("frame_id is required")
 	}
+	if err := validateItemTypeFilter(args.Type); err != nil {
+		return GetFrameItemsResult{}, err
+	}
 
 	limit := clampFrameItemsLimit(args.Limit)
 

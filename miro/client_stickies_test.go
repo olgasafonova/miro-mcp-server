@@ -75,17 +75,20 @@ func TestNormalizeStickyColor(t *testing.T) {
 		input  string
 		expect string
 	}{
-		{"yellow", "light_yellow"},
-		{"Yellow", "light_yellow"},
-		{"YELLOW", "light_yellow"},
-		{"green", "light_green"},
-		{"blue", "light_blue"},
-		{"pink", "light_pink"},
+		{"Yellow", "yellow"},
+		{"YELLOW", "yellow"},
+		{"Light_Green", "light_green"},
 		{"purple", "violet"},
-		{"gray", "gray"},
 		{"grey", "gray"},
 		{"unknown_color", "unknown_color"},
 		{"#FF0000", "#FF0000"},
+	}
+	// Every color Miro's published spec lists for a sticky note keeps its name.
+	for _, name := range []string{
+		"gray", "light_yellow", "yellow", "orange", "light_green", "green", "dark_green", "cyan",
+		"light_pink", "pink", "violet", "red", "light_blue", "blue", "dark_blue", "black",
+	} {
+		tests = append(tests, struct{ input, expect string }{name, name})
 	}
 
 	for _, tt := range tests {
@@ -95,6 +98,70 @@ func TestNormalizeStickyColor(t *testing.T) {
 				t.Errorf("normalizeStickyColor(%q) = %q, want %q", tt.input, result, tt.expect)
 			}
 		})
+	}
+}
+
+// stickyColorCalls sets a sticky color through every tool that takes one.
+func stickyColorCalls(c *Client, color string) map[string]func() error {
+	ctx := context.Background()
+	const board = "board123"
+	svg := `<svg><rect data-type="sticky" x="0" y="0" width="199" height="228" data-content="hi" fill="` + color + `"/></svg>`
+	return map[string]func() error{
+		"CreateSticky": func() error {
+			_, err := c.CreateSticky(ctx, CreateStickyArgs{BoardID: board, Content: "hi", Color: color})
+			return err
+		},
+		"BulkCreate": func() error {
+			_, err := c.BulkCreate(ctx, BulkCreateArgs{BoardID: board, Items: []BulkCreateItem{{Type: "sticky_note", Content: "hi", Color: color}}})
+			return err
+		},
+		"CreateStickyGrid": func() error {
+			_, err := c.CreateStickyGrid(ctx, CreateStickyGridArgs{BoardID: board, Contents: []string{"hi"}, Color: color})
+			return err
+		},
+		"CreateFromSVG": func() error {
+			_, err := c.CreateFromSVG(ctx, CreateFromSVGArgs{BoardID: board, SVG: svg})
+			return err
+		},
+		"UpdateFromSVG": func() error {
+			_, err := c.UpdateFromSVG(ctx, UpdateFromSVGArgs{BoardID: board, SVG: svg})
+			return err
+		},
+		"UpdateSticky": func() error {
+			_, err := c.UpdateSticky(ctx, UpdateStickyArgs{BoardID: board, ItemID: "sticky1", Color: &color})
+			return err
+		},
+	}
+}
+
+// Regression (bead miro-mcp-server-cn9): Miro has a full and a light version
+// of yellow, green, blue and pink. Asking for "green" sent "light_green", so
+// the full version could not be had (seen live 28-12-2026).
+func TestStickyColor_FullVersionIsSentAsNamed(t *testing.T) {
+	probe := &bulkProbe{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		probe.record(r)
+		var response interface{} = map[string]interface{}{"id": "sticky1"}
+		if strings.HasSuffix(r.URL.Path, "/items/bulk") {
+			response = bulkCreatedResponse("sticky1")
+		}
+		writeJSON(w, response)
+	}))
+	defer server.Close()
+	client := newTestClientWithServer(server.URL)
+
+	for _, color := range []string{"yellow", "green", "blue", "pink", "light_green"} {
+		for name, call := range stickyColorCalls(client, color) {
+			t.Run(name+"/"+color, func(t *testing.T) {
+				if err := call(); err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				sent := probe.bodies[len(probe.bodies)-1]
+				if want := `"fillColor":"` + color + `"`; !strings.Contains(sent, want) {
+					t.Errorf("body = %s, want it to contain %s", sent, want)
+				}
+			})
+		}
 	}
 }
 

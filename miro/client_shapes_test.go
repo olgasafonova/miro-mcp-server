@@ -264,6 +264,154 @@ func TestShape_TextAlignSentToAPI(t *testing.T) {
 	}
 }
 
+// newShapeStyleClient starts a fake Miro API that keeps the style block of
+// each shape body it receives, from the single and the bulk endpoint alike.
+func newShapeStyleClient(t *testing.T, styles *[]map[string]interface{}) *Client {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		isBulk := strings.HasSuffix(r.URL.Path, "/items/bulk")
+		var sent []map[string]interface{}
+		var err error
+		if isBulk {
+			err = json.NewDecoder(r.Body).Decode(&sent)
+		} else {
+			sent = make([]map[string]interface{}, 1)
+			err = json.NewDecoder(r.Body).Decode(&sent[0])
+		}
+		if err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		for _, body := range sent {
+			style, _ := body["style"].(map[string]interface{})
+			*styles = append(*styles, style)
+		}
+
+		var response interface{} = map[string]interface{}{"id": "shape1"}
+		if isBulk {
+			response = bulkCreatedResponse("shape1")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(response)
+	}))
+	t.Cleanup(server.Close)
+	return newTestClientWithServer(server.URL)
+}
+
+// shapeAlignCase is one call and the alignment its request body must carry.
+// A nil want means the field must not be sent.
+type shapeAlignCase struct {
+	name           string
+	call           func(*Client) error
+	wantHorizontal interface{}
+	wantVertical   interface{}
+}
+
+func runShapeAlignCases(t *testing.T, cases []shapeAlignCase) {
+	t.Helper()
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			var styles []map[string]interface{}
+			if err := tt.call(newShapeStyleClient(t, &styles)); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(styles) != 1 {
+				t.Fatalf("sent %d shapes, want 1", len(styles))
+			}
+			if got := styles[0]["textAlign"]; got != tt.wantHorizontal {
+				t.Errorf("textAlign = %v, want %v", got, tt.wantHorizontal)
+			}
+			if got := styles[0]["textAlignVertical"]; got != tt.wantVertical {
+				t.Errorf("textAlignVertical = %v, want %v", got, tt.wantVertical)
+			}
+		})
+	}
+}
+
+// Regression (bead miro-mcp-server-wm5): miro_create_shape promises centered
+// text by default, but nothing was sent when the caller left the alignment
+// out, and Miro then put the text top left (seen live 28-12-2026).
+func TestCreateShape_TextIsCenteredByDefault(t *testing.T) {
+	single := func(args CreateShapeArgs) func(*Client) error {
+		args.BoardID, args.Shape = "board123", "rectangle"
+		return func(c *Client) error {
+			_, err := c.CreateShape(context.Background(), args)
+			return err
+		}
+	}
+	bulk := func(item BulkCreateItem) func(*Client) error {
+		item.Type, item.Shape = "shape", "rectangle"
+		return func(c *Client) error {
+			_, err := c.BulkCreate(context.Background(), BulkCreateArgs{BoardID: "board123", Items: []BulkCreateItem{item}})
+			return err
+		}
+	}
+
+	runShapeAlignCases(t, []shapeAlignCase{
+		{"single, neither given", single(CreateShapeArgs{}), "center", "middle"},
+		{"single, horizontal given", single(CreateShapeArgs{TextAlign: "left"}), "left", "middle"},
+		{"single, vertical given", single(CreateShapeArgs{TextAlignVertical: "top"}), "center", "top"},
+		{"bulk, neither given", bulk(BulkCreateItem{}), "center", "middle"},
+		{"bulk, horizontal given", bulk(BulkCreateItem{TextAlign: "right"}), "right", "middle"},
+		{"bulk, vertical given", bulk(BulkCreateItem{TextAlignVertical: "bottom"}), "center", "bottom"},
+	})
+}
+
+// Diagrams and SVG import create their basic shapes through CreateShape, so
+// they get the same default. Flowchart stencils go to the experimental endpoint,
+// where nothing is sent: the tool promises no alignment, and Miro's published
+// spec already centers flowchart shapes.
+func TestCreateShape_TextDefaultInOtherTools(t *testing.T) {
+	diagram := func(stencils bool) func(*Client) error {
+		return func(c *Client) error {
+			_, err := c.GenerateDiagram(context.Background(), GenerateDiagramArgs{
+				BoardID: "board123", Diagram: "flowchart TB\n    A[Start]", UseStencils: stencils,
+			})
+			return err
+		}
+	}
+
+	runShapeAlignCases(t, []shapeAlignCase{
+		{"diagram, basic shapes", diagram(false), "center", "middle"},
+		{"diagram, stencils", diagram(true), nil, nil},
+		{"svg import", func(c *Client) error {
+			_, err := c.CreateFromSVG(context.Background(), CreateFromSVGArgs{
+				BoardID: "board123", SVG: `<svg><rect x="0" y="0" width="20" height="20"/></svg>`,
+			})
+			return err
+		}, "center", "middle"},
+		{"flowchart shape", func(c *Client) error {
+			_, err := c.CreateFlowchartShape(context.Background(), CreateFlowchartShapeArgs{
+				BoardID: "board123", Shape: "rhombus", FillColor: "#006400",
+			})
+			return err
+		}, nil, nil},
+	})
+}
+
+// The create default must not leak into updates: a field the caller leaves
+// out keeps what the shape already has.
+func TestUpdateShape_LeavesOutTextAlignNotGiven(t *testing.T) {
+	left := "left"
+	color := "#006400"
+
+	runShapeAlignCases(t, []shapeAlignCase{
+		{"single, neither given", func(c *Client) error {
+			_, err := c.UpdateShape(context.Background(), UpdateShapeArgs{BoardID: "board123", ItemID: "shape1", Color: &color})
+			return err
+		}, nil, nil},
+		{"single, horizontal given", func(c *Client) error {
+			_, err := c.UpdateShape(context.Background(), UpdateShapeArgs{BoardID: "board123", ItemID: "shape1", TextAlign: &left})
+			return err
+		}, "left", nil},
+		{"bulk, neither given", func(c *Client) error {
+			_, err := c.BulkUpdate(context.Background(), BulkUpdateArgs{BoardID: "board123", Items: []BulkUpdateItem{
+				{ItemID: "shape1", Type: "shape", Color: &color},
+			}})
+			return err
+		}, nil, nil},
+	})
+}
+
 func TestBulkUpdate_TypeShapeRoutesToShapesEndpoint(t *testing.T) {
 	var paths []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

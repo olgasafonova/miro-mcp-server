@@ -81,7 +81,7 @@ func TestConfigValidate_Limits(t *testing.T) {
 		want   string // empty means valid
 	}{
 		{"negative timeout", func(c *Config) { c.Timeout = -time.Second }, "timeout cannot be negative"},
-		{"token cut off mid-way", func(c *Config) { c.AccessToken = "header-of-a-jwt..signature" }, "token format"},
+		{"token cut off mid-way", func(c *Config) { c.AccessToken = cutOffJWTFixture }, "token format"},
 		{"API token", func(c *Config) { c.AccessToken = "eyJ" + strings.Repeat("a", 20) }, ""},
 		{"opaque token", func(c *Config) { c.AccessToken = strings.Repeat("a", 27) }, ""},
 		{"token too long", func(c *Config) { c.AccessToken = strings.Repeat("a", 4097) }, "token format"},

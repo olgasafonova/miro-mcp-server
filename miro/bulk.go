@@ -367,7 +367,12 @@ func (c *Client) BulkCreate(ctx context.Context, args BulkCreateArgs) (BulkCreat
 	if err := validateBulkSize(args.BoardID, len(args.Items), "item"); err != nil {
 		return BulkCreateResult{}, err
 	}
+	return c.createBatch(ctx, args), nil
+}
 
+// createBatch is BulkCreate for a batch whose size is already checked. Items
+// that Miro refuses are reported in the result.
+func (c *Client) createBatch(ctx context.Context, args BulkCreateArgs) BulkCreateResult {
 	ids, err := c.createItemsNative(ctx, args.BoardID, args.Items)
 
 	// A bare 403 (no Miro error envelope) is the edge's burst protection
@@ -381,7 +386,7 @@ func (c *Client) BulkCreate(ctx context.Context, args BulkCreateArgs) (BulkCreat
 		select {
 		case <-time.After(edgeRetryDelay):
 		case <-ctx.Done():
-			return allItemsFailed(args.Items, err), nil
+			return allItemsFailed(args.Items, err)
 		}
 		ids, err = c.createItemsNative(ctx, args.BoardID, args.Items)
 	}
@@ -394,7 +399,7 @@ func (c *Client) BulkCreate(ctx context.Context, args BulkCreateArgs) (BulkCreat
 			ItemIDs:  ids,
 			ItemURLs: BuildItemURLs(args.BoardID, ids),
 			Message:  formatBulkMessage("Created", len(ids), len(args.Items), 0),
-		}, nil
+		}
 
 	case nativeBulkRejectedBatch(err) || isLocalMappingError(err):
 		// Nothing was created, so re-running per item is safe and is the only
@@ -403,7 +408,7 @@ func (c *Client) BulkCreate(ctx context.Context, args BulkCreateArgs) (BulkCreat
 	default:
 		// 429, 5xx, network, timeout: the outcome is unknown and a fan-out here
 		// could duplicate every item.
-		return allItemsFailed(args.Items, err), nil
+		return allItemsFailed(args.Items, err)
 	}
 
 	return c.bulkCreateFanOut(ctx, args)
@@ -418,7 +423,7 @@ func isLocalMappingError(err error) bool {
 
 // bulkCreateFanOut is the original per-item path: one request per item, in
 // parallel, with per-item success and failure reporting.
-func (c *Client) bulkCreateFanOut(ctx context.Context, args BulkCreateArgs) (BulkCreateResult, error) {
+func (c *Client) bulkCreateFanOut(ctx context.Context, args BulkCreateArgs) BulkCreateResult {
 	agg := runBulkOp(ctx, args.Items,
 		func(ctx context.Context, _ int, item BulkCreateItem) (string, error) {
 			return createBulkItem(ctx, c, args.BoardID, item)
@@ -435,7 +440,7 @@ func (c *Client) bulkCreateFanOut(ctx context.Context, args BulkCreateArgs) (Bul
 		FailedItems:  agg.failedItems,
 		RetriableIDs: retriableIDs,
 		Message:      formatBulkMessage("Created", len(agg.successIDs), len(args.Items), len(retriableIDs)),
-	}, nil
+	}
 }
 
 // BulkUpdate updates multiple items in one operation.

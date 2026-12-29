@@ -18,10 +18,11 @@ type CreateStickyGridArgs struct {
 
 // CreateStickyGridResult contains the result of creating a sticky grid.
 type CreateStickyGridResult struct {
-	Created  int      `json:"created"`
-	ItemIDs  []string `json:"item_ids"`
-	ItemURLs []string `json:"item_urls,omitempty"`
-	Rows     int      `json:"rows"`
-	Columns  int      `json:"columns"`
-	Message  string   `json:"message"`
+	Created     int             `json:"created"`
+	ItemIDs     []string        `json:"item_ids"`
+	ItemURLs    []string        `json:"item_urls,omitempty"`
+	Rows        int             `json:"rows"`
+	Columns     int             `json:"columns"`
+	FailedItems []BulkItemError `json:"failed_items,omitempty"` // Stickies Miro refused; index is the position in contents
+	Message     string          `json:"message"`
 }

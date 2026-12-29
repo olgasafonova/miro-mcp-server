@@ -38,26 +38,25 @@ func NewProvider(config *Config) *Provider {
 }
 
 // GenerateAuthorizationState creates a new state and code verifier for PKCE.
-func (p *Provider) GenerateAuthorizationState() (*AuthorizationState, error) {
+//
+// There is no error to return: rand.Read never fails, it stops the program if
+// the system cannot supply random bytes.
+func (p *Provider) GenerateAuthorizationState() *AuthorizationState {
 	// Generate random state (32 bytes = 256 bits)
 	stateBytes := make([]byte, 32)
-	if _, err := rand.Read(stateBytes); err != nil {
-		return nil, fmt.Errorf("failed to generate state: %w", err)
-	}
+	rand.Read(stateBytes)
 	state := base64.URLEncoding.EncodeToString(stateBytes)
 
 	// Generate code verifier for PKCE (43-128 characters)
 	verifierBytes := make([]byte, 32)
-	if _, err := rand.Read(verifierBytes); err != nil {
-		return nil, fmt.Errorf("failed to generate code verifier: %w", err)
-	}
+	rand.Read(verifierBytes)
 	codeVerifier := base64.RawURLEncoding.EncodeToString(verifierBytes)
 
 	return &AuthorizationState{
 		State:        state,
 		CodeVerifier: codeVerifier,
 		CreatedAt:    time.Now(),
-	}, nil
+	}
 }
 
 // GetAuthorizationURL returns the URL to redirect users for authorization.

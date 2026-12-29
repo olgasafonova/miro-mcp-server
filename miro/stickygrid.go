@@ -50,34 +50,29 @@ func batchEnd(i, batchSize, total int) int {
 	return end
 }
 
-// bulkCreateOneBatch creates a single batch and returns its item IDs.
-func (c *Client) bulkCreateOneBatch(ctx context.Context, boardID string, items []BulkCreateItem) ([]string, error) {
-	result, err := c.BulkCreate(ctx, BulkCreateArgs{
-		BoardID: boardID,
-		Items:   items,
-	})
-	if err != nil {
-		return nil, err
+// createInBatches creates items in batches of MaxBulkItems. It returns the IDs
+// of the created items and the failures, whose Index is the position in items.
+func (c *Client) createInBatches(ctx context.Context, boardID string, items []BulkCreateItem) (ids []string, failed []BulkItemError) {
+	for start := 0; start < len(items); start += MaxBulkItems {
+		result := c.createBatch(ctx, BulkCreateArgs{
+			BoardID: boardID,
+			Items:   items[start:batchEnd(start, MaxBulkItems, len(items))],
+		})
+		ids = append(ids, result.ItemIDs...)
+		for _, f := range result.FailedItems {
+			f.Index += start
+			failed = append(failed, f)
+		}
 	}
-	return result.ItemIDs, nil
+	return ids, failed
 }
 
-// bulkCreateInBatches calls BulkCreate in batches of batchSize and returns
-// all created item IDs. An error after the first batch yields partial
-// results; an error on the very first batch propagates.
-func (c *Client) bulkCreateInBatches(ctx context.Context, boardID string, items []BulkCreateItem, batchSize int) ([]string, error) {
-	var allIDs []string
-	for i := 0; i < len(items); i += batchSize {
-		ids, err := c.bulkCreateOneBatch(ctx, boardID, items[i:batchEnd(i, batchSize, len(items))])
-		if err != nil {
-			if len(allIDs) > 0 {
-				return allIDs, nil
-			}
-			return nil, err
-		}
-		allIDs = append(allIDs, ids...)
+// stickyGridMessage says how many of the total stickies were created.
+func stickyGridMessage(created, total, columns, rows int) string {
+	if created < total {
+		return fmt.Sprintf("Created %d of %d stickies in %dx%d grid. The others are in failed_items", created, total, columns, rows)
 	}
-	return allIDs, nil
+	return fmt.Sprintf("Created %d stickies in %dx%d grid", created, columns, rows)
 }
 
 // CreateStickyGrid creates multiple sticky notes in a grid layout.
@@ -94,18 +89,19 @@ func (c *Client) CreateStickyGrid(ctx context.Context, args CreateStickyGridArgs
 
 	columns, spacing := stickyGridDefaults(args)
 	items := buildStickyGridItems(args, columns, spacing)
-	allIDs, err := c.bulkCreateInBatches(ctx, args.BoardID, items, 20)
-	if err != nil {
-		return CreateStickyGridResult{}, err
+	allIDs, failed := c.createInBatches(ctx, args.BoardID, items)
+	if len(failed) == len(items) {
+		return CreateStickyGridResult{}, fmt.Errorf("none of the %d stickies could be confirmed as created: %s", len(items), failed[0].Message)
 	}
 
 	rows := (len(args.Contents) + columns - 1) / columns
 	return CreateStickyGridResult{
-		Created:  len(allIDs),
-		ItemIDs:  allIDs,
-		ItemURLs: BuildItemURLs(args.BoardID, allIDs),
-		Rows:     rows,
-		Columns:  columns,
-		Message:  fmt.Sprintf("Created %d stickies in %dx%d grid", len(allIDs), columns, rows),
+		Created:     len(allIDs),
+		ItemIDs:     allIDs,
+		ItemURLs:    BuildItemURLs(args.BoardID, allIDs),
+		Rows:        rows,
+		Columns:     columns,
+		FailedItems: failed,
+		Message:     stickyGridMessage(len(allIDs), len(items), columns, rows),
 	}, nil
 }

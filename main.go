@@ -68,14 +68,33 @@ type registryDeps struct {
 	user           *miro.UserInfo
 }
 
-func main() {
-	if len(os.Args) > 1 && os.Args[1] == "auth" {
-		runAuthCommand(os.Args[2:])
-		return
-	}
+// exit ends the process. Tests replace it so that they can call main.
+var exit = os.Exit
 
-	rt := parseFlags()
-	config := loadMiroConfig(rt.logger)
+func main() {
+	exit(run(os.Args[1:]))
+}
+
+// run starts the auth subcommand or the server and returns the exit code.
+func run(args []string) int {
+	if len(args) > 0 && args[0] == "auth" {
+		return runAuthCommand(args[1:])
+	}
+	if err := serve(parseFlags(args)); err != nil {
+		log.Print(err)
+		return 1
+	}
+	return 0
+}
+
+// serve builds the MCP server and runs it on the chosen transport until it
+// stops. It returns its errors instead of ending the process, so that the
+// deferred calls below run on every way out.
+func serve(rt runtimeFlags) error {
+	config, err := loadMiroConfig(rt.logger)
+	if err != nil {
+		return err
+	}
 	client := miro.NewClient(config, rt.logger)
 	user := validateMiroToken(client, config, rt.logger)
 
@@ -105,7 +124,7 @@ func main() {
 	serverCard := buildServerCard()
 
 	if rt.httpAddr != "" {
-		runHTTPServer(httpServerOpts{
+		return runHTTPServer(httpServerOpts{
 			server:        server,
 			logger:        rt.logger,
 			addr:          rt.httpAddr,
@@ -115,18 +134,18 @@ func main() {
 			metrics:       miro.NewMetricsCollector(),
 			card:          serverCard,
 		})
-		return
 	}
 
-	runStdioServer(server, rt)
+	return runStdioServer(server, rt)
 }
 
 // parseFlags parses CLI flags and constructs the structured logger.
-func parseFlags() runtimeFlags {
-	httpAddr := flag.String("http", "", "HTTP address to listen on (e.g., :8080). If empty, uses stdio transport.")
-	bearerToken := flag.String("bearer-token", "", "Bearer token for HTTP mode authentication. If empty, HTTP endpoints are unauthenticated.")
-	verbose := flag.Bool("verbose", false, "Enable verbose debug logging")
-	flag.Parse()
+func parseFlags(args []string) runtimeFlags {
+	flags := flag.NewFlagSet(os.Args[0], flag.ExitOnError)
+	httpAddr := flags.String("http", "", "HTTP address to listen on (e.g., :8080). If empty, uses stdio transport.")
+	bearerToken := flags.String("bearer-token", "", "Bearer token for HTTP mode authentication. If empty, HTTP endpoints are unauthenticated.")
+	verbose := flags.Bool("verbose", false, "Enable verbose debug logging")
+	_ = flags.Parse(args) // ExitOnError: a bad flag ends the process here
 
 	return runtimeFlags{
 		httpAddr:    *httpAddr,
@@ -159,24 +178,26 @@ func newLogger(output io.Writer, verbose bool, setting string) *slog.Logger {
 // loadMiroConfig loads the miro config and validates it when a token is present.
 // LoadConfigOrUnconfigured lets the server start without a token so MCP registries
 // can inspect tool definitions; tool calls return a clear error in that mode.
-func loadMiroConfig(logger *slog.Logger) *miro.Config {
-	config, err := miro.LoadConfigOrUnconfigured()
-	if err != nil {
-		log.Fatalf("Configuration error: %v", err)
-	}
+func loadMiroConfig(logger *slog.Logger) (*miro.Config, error) {
+	config := miro.LoadConfigOrUnconfigured()
 	if !config.IsConfigured() {
 		logger.Warn("MIRO_ACCESS_TOKEN not set. Server will start in inspection mode: tools are listed but calls will fail until configured.")
-		return config
+		return config, nil
 	}
 	if err := miro.ValidateConfig(config); err != nil {
-		log.Fatalf("Invalid configuration: %v", err)
+		return nil, fmt.Errorf("invalid configuration: %w", err)
 	}
-	return config
+	return config, nil
+}
+
+// tokenValidator is the part of miro.Client that validateMiroToken uses.
+type tokenValidator interface {
+	ValidateToken(ctx context.Context) (*miro.UserInfo, error)
 }
 
 // validateMiroToken performs a non-fatal token check and returns user info if successful.
 // Returns nil when the server starts unconfigured or the token check fails.
-func validateMiroToken(client *miro.Client, config *miro.Config, logger *slog.Logger) *miro.UserInfo {
+func validateMiroToken(client tokenValidator, config *miro.Config, logger *slog.Logger) *miro.UserInfo {
 	if !config.IsConfigured() {
 		return nil
 	}
@@ -384,15 +405,20 @@ func buildServerCard() *servercard.ServerCard {
 			URL:  "https://github.com/olgasafonova",
 		},
 	}
-	card, err := servercard.Build(cardOpts)
+	return must(servercard.Build(cardOpts))
+}
+
+// must returns v, or panics when err is set. It is for calls whose input is
+// fixed in the code, where an error means the code itself is wrong.
+func must[T any](v T, err error) T {
 	if err != nil {
-		log.Fatalf("Server card error: %v", err)
+		panic(err)
 	}
-	return card
+	return v
 }
 
 // runStdioServer runs the MCP server over stdio transport.
-func runStdioServer(server *mcp.Server, rt runtimeFlags) {
+func runStdioServer(server *mcp.Server, rt runtimeFlags) error {
 	rt.logger.Info("Starting Miro MCP Server (stdio mode)",
 		"name", ServerName,
 		"version", ServerVersion,
@@ -400,6 +426,7 @@ func runStdioServer(server *mcp.Server, rt runtimeFlags) {
 	)
 
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
-		log.Fatalf("Server error: %v", err)
+		return fmt.Errorf("server error: %w", err)
 	}
+	return nil
 }

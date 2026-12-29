@@ -88,6 +88,7 @@ type CircuitBreaker struct {
 	successes        int
 	lastFailureTime  time.Time
 	halfOpenRequests int
+	lastTestTime     time.Time // when the latest half-open request was allowed
 
 	// Stats
 	totalRequests   int64
@@ -133,18 +134,20 @@ func (cb *CircuitBreaker) Allow() error {
 	state := cb.getState()
 
 	switch state {
-	case CircuitClosed:
-		return nil
-
 	case CircuitOpen:
 		return ErrCircuitOpen
 
 	case CircuitHalfOpen:
 		if cb.halfOpenRequests >= cb.config.MaxHalfOpenRequests {
-			return ErrTooManyRequests
+			if time.Since(cb.lastTestTime) < cb.config.Timeout {
+				return ErrTooManyRequests
+			}
+			// A cancelled request or a 4xx answer records no outcome, so its
+			// slot would stay taken and block the endpoint for good.
+			cb.halfOpenRequests = 0
 		}
 		cb.halfOpenRequests++
-		return nil
+		cb.lastTestTime = time.Now()
 	}
 
 	return nil
@@ -163,7 +166,7 @@ func (cb *CircuitBreaker) RecordSuccess() {
 		cb.failures = 0 // Reset failure count on success
 
 	case CircuitHalfOpen:
-		cb.halfOpenRequests--
+		cb.halfOpenRequests = max(cb.halfOpenRequests-1, 0)
 		cb.successes++
 		if cb.successes >= cb.config.SuccessThreshold {
 			// Close the circuit
@@ -180,8 +183,10 @@ func (cb *CircuitBreaker) RecordFailure() {
 	defer cb.mu.Unlock()
 
 	cb.totalFailures++
-	cb.lastFailureTime = time.Now()
+	// Read the state first: it depends on lastFailureTime, and a failed test
+	// request would otherwise look like a failure while the circuit is open.
 	state := cb.getState()
+	cb.lastFailureTime = time.Now()
 
 	switch state {
 	case CircuitClosed:
@@ -194,7 +199,7 @@ func (cb *CircuitBreaker) RecordFailure() {
 
 	case CircuitHalfOpen:
 		// Immediately open the circuit again on failure
-		cb.halfOpenRequests--
+		cb.halfOpenRequests = 0
 		cb.state = CircuitOpen
 		cb.successes = 0
 		cb.circuitOpenings++
@@ -258,24 +263,14 @@ func NewCircuitBreakerRegistry(config CircuitBreakerConfig) *CircuitBreakerRegis
 
 // Get returns the circuit breaker for the given endpoint, creating one if needed.
 func (r *CircuitBreakerRegistry) Get(endpoint string) *CircuitBreaker {
-	r.mu.RLock()
-	cb, ok := r.breakers[endpoint]
-	r.mu.RUnlock()
-
-	if ok {
-		return cb
-	}
-
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	// Double-check after acquiring write lock
-	if cb, ok = r.breakers[endpoint]; ok {
-		return cb
+	cb, ok := r.breakers[endpoint]
+	if !ok {
+		cb = NewCircuitBreaker(r.config)
+		r.breakers[endpoint] = cb
 	}
-
-	cb = NewCircuitBreaker(r.config)
-	r.breakers[endpoint] = cb
 	return cb
 }
 

@@ -14,10 +14,9 @@ import (
 // =============================================================================
 // auth subcommand tests
 //
-// Only the paths that stay local are covered: they read or delete the token
-// file and print. Paths that call Miro (a real login, a token refresh, revoking
-// a stored token) or end in os.Exit are left out; the oauth package tests the
-// flow behind them with a fake browser and a fake token endpoint.
+// Nothing here calls Miro. Most tests read or delete a real token file; the
+// ones that need a login that succeeds or a logout that fails use stubFlow. The
+// oauth package tests the real flow with a fake browser and token endpoint.
 // =============================================================================
 
 // Credential-shaped fixture values live in identifiers rather than inline

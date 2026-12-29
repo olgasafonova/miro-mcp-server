@@ -58,21 +58,16 @@ func LoadConfigFromEnv() (*Config, error) {
 // instead it returns an unconfigured Config that allows tool registration but
 // rejects tool calls. This enables MCP registries (Glama, Smithery) to inspect
 // tool definitions without a valid token.
-func LoadConfigOrUnconfigured() (*Config, error) {
+func LoadConfigOrUnconfigured() *Config {
 	config, err := LoadConfigFromEnv()
-	if err == nil {
-		return config, nil
-	}
-
-	// If the only problem is a missing token, return an unconfigured config
-	if strings.Contains(err.Error(), "MIRO_ACCESS_TOKEN environment variable is required") {
+	if err != nil {
+		// A missing token is the only thing LoadConfigFromEnv rejects.
 		return &Config{
 			Timeout:   DefaultTimeout,
 			UserAgent: "miro-mcp-server/1.0",
-		}, nil
+		}
 	}
-
-	return nil, err
+	return config
 }
 
 // IsConfigured returns true if the access token is set and the server can make API calls.

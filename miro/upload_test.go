@@ -56,7 +56,7 @@ func TestValidateUploadPath_PathTraversal(t *testing.T) {
 				t.Error("expected error for path traversal attempt")
 			}
 			// Error can be either "outside allowed directories" (path exists but outside)
-			// or "failed to resolve symlinks" (path doesn't exist). Both block the attack.
+			// or "failed to resolve path" (path doesn't exist). Both block the attack.
 		})
 	}
 }

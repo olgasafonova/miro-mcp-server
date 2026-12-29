@@ -38,7 +38,8 @@ import (
 	"time"
 )
 
-const defaultAPIRoot = "https://api.miro.com"
+// apiRoot is where the probes go. Tests point it at a local server.
+var apiRoot = "https://api.miro.com"
 
 type probe struct {
 	Name        string  `json:"name"`
@@ -286,7 +287,7 @@ func probeWatchlist(args []string) ([]result, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &prober{client: &http.Client{Timeout: 30 * time.Second}, token: token, root: defaultAPIRoot}
+	p := &prober{client: &http.Client{Timeout: 30 * time.Second}, token: token, root: apiRoot}
 	values, err := p.placeholders()
 	if err != nil {
 		return nil, err
@@ -307,8 +308,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// exit ends the process. Tests replace it so that they can call main.
+var exit = os.Exit
+
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 // flexID accepts an id sent as a JSON string or a JSON number. Numbers keep

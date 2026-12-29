@@ -17,9 +17,8 @@ import (
 // =============================================================================
 // Wiring tests for the main package
 //
-// main(), the serve loops, gracefulShutdown, and parseFlags are deliberately
-// absent: they block on a listener, call os.Exit, or read global flag state.
-// The auth subcommands are covered in auth_test.go.
+// main, the serve loops and shutdown are covered in serve_test.go, the auth
+// subcommands in auth_test.go.
 // =============================================================================
 
 func quietLogger() *slog.Logger {
@@ -359,9 +358,9 @@ func TestLogHTTPSecurityWarnings(t *testing.T) {
 func TestLoadMiroConfig_Unconfigured(t *testing.T) {
 	t.Setenv("MIRO_ACCESS_TOKEN", "")
 
-	config := loadMiroConfig(quietLogger())
-	if config == nil {
-		t.Fatal("loadMiroConfig returned nil")
+	config, err := loadMiroConfig(quietLogger())
+	if err != nil {
+		t.Fatalf("loadMiroConfig: %v", err)
 	}
 	if config.IsConfigured() {
 		t.Error("config should report unconfigured with no token set")
@@ -369,14 +368,13 @@ func TestLoadMiroConfig_Unconfigured(t *testing.T) {
 }
 
 func TestLoadMiroConfig_Configured(t *testing.T) {
-	// The token must pass isValidTokenFormat: loadMiroConfig calls log.Fatalf
-	// on a malformed one, which would kill the test binary rather than fail.
-	// JWT-shaped, 20+ chars, three non-empty dot-separated segments.
+	// The token must pass isValidTokenFormat: JWT-shaped, 20+ chars, three
+	// non-empty dot-separated segments.
 	t.Setenv("MIRO_ACCESS_TOKEN", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2lnbmF0dXJl")
 
-	config := loadMiroConfig(quietLogger())
-	if config == nil {
-		t.Fatal("loadMiroConfig returned nil")
+	config, err := loadMiroConfig(quietLogger())
+	if err != nil {
+		t.Fatalf("loadMiroConfig: %v", err)
 	}
 	if !config.IsConfigured() {
 		t.Error("config should report configured when a token is set")

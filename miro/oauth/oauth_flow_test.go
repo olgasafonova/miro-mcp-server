@@ -3,7 +3,6 @@ package oauth
 import (
 	"context"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -168,16 +167,5 @@ func TestAuthFlowGetAccessToken_ValidToken(t *testing.T) {
 	mustSucceed(t, "GetAccessToken()", err)
 	if token != "my-access-token" {
 		t.Errorf("AccessToken = %q, want 'my-access-token'", token)
-	}
-}
-
-func TestOpenBrowser(t *testing.T) {
-	// Just test that openBrowser doesn't panic on supported platforms
-	// We won't actually open a browser in tests
-	switch runtime.GOOS {
-	case "darwin", "linux", "windows":
-		// The function should return nil or an error, but not panic
-		// We can't really test this without opening a browser
-		t.Skip("skipping browser test in CI/automated environment")
 	}
 }

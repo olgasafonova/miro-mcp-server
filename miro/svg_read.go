@@ -35,14 +35,10 @@ func svgFill(it ItemSummary) string {
 	if it.Style != nil && it.Style.FillColor != "" {
 		return it.Style.FillColor
 	}
-	switch it.Type {
-	case "sticky_note":
+	if it.Type == "sticky_note" {
 		return "#fff9b1" // Miro's default yellow
-	case "frame":
-		return "none"
-	default:
-		return "#e6e6e6"
 	}
+	return "#e6e6e6"
 }
 
 // svgLabel extracts a plain-text label from item content (which may carry

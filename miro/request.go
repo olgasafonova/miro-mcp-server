@@ -153,7 +153,7 @@ type retryContext struct {
 func (c *Client) runRetryLoop(ctx context.Context, st requestState) ([]byte, error) {
 	var lastErr error
 	var lastStatusCode int
-	for attempt := 0; attempt <= MaxRetries; attempt++ {
+	for attempt := 0; ; attempt++ {
 		if attempt > 0 {
 			if err := c.waitBeforeRetry(ctx, retryContext{
 				attempt:        attempt,
@@ -182,7 +182,6 @@ func (c *Client) runRetryLoop(ctx context.Context, st requestState) ([]byte, err
 			return nil, err
 		}
 	}
-	return nil, fmt.Errorf("max retries exceeded: %w", lastErr)
 }
 
 // waitBeforeRetry sleeps with backoff, respecting context cancellation.

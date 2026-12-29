@@ -97,10 +97,12 @@ jobs:
           wget -q "https://github.com/olgasafonova/miro-mcp-server/releases/download/${{ github.ref_name }}/miro-mcp-server-darwin-amd64"
           wget -q "https://github.com/olgasafonova/miro-mcp-server/releases/download/${{ github.ref_name }}/miro-mcp-server-darwin-arm64"
           wget -q "https://github.com/olgasafonova/miro-mcp-server/releases/download/${{ github.ref_name }}/miro-mcp-server-linux-amd64"
+          wget -q "https://github.com/olgasafonova/miro-mcp-server/releases/download/${{ github.ref_name }}/miro-mcp-server-linux-arm64"
 
           SHA_DARWIN_AMD64=$(sha256sum miro-mcp-server-darwin-amd64 | cut -d' ' -f1)
           SHA_DARWIN_ARM64=$(sha256sum miro-mcp-server-darwin-arm64 | cut -d' ' -f1)
           SHA_LINUX_AMD64=$(sha256sum miro-mcp-server-linux-amd64 | cut -d' ' -f1)
+          SHA_LINUX_ARM64=$(sha256sum miro-mcp-server-linux-arm64 | cut -d' ' -f1)
 
           cat > homebrew-tap/Formula/miro-mcp-server.rb << EOF
           # Homebrew Formula for Miro MCP Server
@@ -141,6 +143,15 @@ jobs:
                   bin.install "miro-mcp-server-linux-amd64" => "miro-mcp-server"
                 end
               end
+
+              on_arm do
+                url "https://github.com/olgasafonova/miro-mcp-server/releases/download/${{ github.ref_name }}/miro-mcp-server-linux-arm64"
+                sha256 "${SHA_LINUX_ARM64}"
+
+                def install
+                  bin.install "miro-mcp-server-linux-arm64" => "miro-mcp-server"
+                end
+              end
             end
 
             def caveats
@@ -163,7 +174,7 @@ jobs:
             end
 
             test do
-              assert_match "miro-mcp-server", shell_output("#{bin}/miro-mcp-server --version 2>&1", 1)
+              assert_match "uses stdio transport", shell_output("#{bin}/miro-mcp-server --help 2>&1")
             end
           end
           EOF

@@ -97,7 +97,7 @@ func assertSVGContains(t *testing.T, svg, want, explain string) {
 }
 
 func TestGenerateBadge(t *testing.T) {
-	svg := generateBadge("MCP context", "2.6K–17.2K tokens", badgeValueColor)
+	svg := generateBadge("MCP context", "2.6K–17.2K tokens")
 
 	if !strings.HasPrefix(svg, "<svg") {
 		t.Error("output should be an SVG element")
@@ -111,8 +111,8 @@ func TestGenerateBadge(t *testing.T) {
 
 func TestGenerateBadge_WidthCountsRunesNotBytes(t *testing.T) {
 	// The en dash is 3 bytes but one glyph; width must not over-pad for it.
-	withDash := generateBadge("L", "a–b", badgeValueColor)
-	withASCII := generateBadge("L", "a-b", badgeValueColor)
+	withDash := generateBadge("L", "a–b")
+	withASCII := generateBadge("L", "a-b")
 
 	widthOf := func(svg string) string {
 		start := strings.Index(svg, `width="`) + len(`width="`)

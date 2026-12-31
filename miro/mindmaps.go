@@ -319,38 +319,13 @@ func parseMindmapNodeSummaries(entries []json.RawMessage) []MindmapNodeSummary {
 
 // DeleteMindmapNode removes a mindmap node.
 func (c *Client) DeleteMindmapNode(ctx context.Context, args DeleteMindmapNodeArgs) (DeleteMindmapNodeResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return DeleteMindmapNodeResult{}, err
-	}
-	if args.NodeID == "" {
-		return DeleteMindmapNodeResult{}, fmt.Errorf("node_id is required")
-	}
-
-	// Dry-run mode: return preview without deleting
-	if args.DryRun {
-		return DeleteMindmapNodeResult{
-			Success: true,
-			ID:      args.NodeID,
-			Message: "[DRY RUN] Would delete mindmap node " + args.NodeID + " from board " + args.BoardID,
-		}, nil
-	}
-
-	path := fmt.Sprintf("/boards/%s/mindmap_nodes/%s", args.BoardID, args.NodeID)
-	_, err := c.requestExperimental(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		return DeleteMindmapNodeResult{
-			Success: false,
-			ID:      args.NodeID,
-			Message: fmt.Sprintf("Failed to delete mindmap node: %v", err),
-		}, err
-	}
-
-	// Invalidate items cache
-	c.cache.InvalidatePrefix("items:" + args.BoardID)
-
-	return DeleteMindmapNodeResult{
-		Success: true,
-		ID:      args.NodeID,
-		Message: "Mindmap node deleted successfully",
-	}, nil
+	outcome, err := c.deleteByID(ctx, itemDelete{
+		itemRef:     itemRef{boardID: args.BoardID, collection: "mindmap_nodes", itemID: args.NodeID},
+		idArg:       "node_id",
+		label:       "Mindmap node",
+		cachePrefix: "items:",
+		dryRun:      args.DryRun,
+		send:        c.requestExperimental,
+	})
+	return DeleteMindmapNodeResult(outcome), err
 }

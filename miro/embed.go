@@ -129,6 +129,15 @@ func buildUpdateEmbedBody(args UpdateEmbedArgs) map[string]any {
 	return reqBody
 }
 
+// embedItemResponse mirrors the API's embed item payload.
+type embedItemResponse struct {
+	ID   string `json:"id"`
+	Data struct {
+		URL         string `json:"url"`
+		ProviderURL string `json:"providerUrl"`
+	} `json:"data"`
+}
+
 // UpdateEmbed updates an embed using the dedicated embeds endpoint.
 func (c *Client) UpdateEmbed(ctx context.Context, args UpdateEmbedArgs) (UpdateEmbedResult, error) {
 	if err := ValidateBoardID(args.BoardID); err != nil {
@@ -146,24 +155,11 @@ func (c *Client) UpdateEmbed(ctx context.Context, args UpdateEmbedArgs) (UpdateE
 		}, nil
 	}
 
-	path := "/boards/" + args.BoardID + "/embeds/" + args.ItemID
-	respBody, err := c.request(ctx, http.MethodPatch, path, reqBody)
+	ref := itemRef{boardID: args.BoardID, collection: "embeds", itemID: args.ItemID}
+	resp, err := patchItem[embedItemResponse](ctx, c, ref, reqBody)
 	if err != nil {
 		return UpdateEmbedResult{}, err
 	}
-
-	var resp struct {
-		ID   string `json:"id"`
-		Data struct {
-			URL         string `json:"url"`
-			ProviderURL string `json:"providerUrl"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(respBody, &resp); err != nil {
-		return UpdateEmbedResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	c.cache.InvalidateItem(args.BoardID, args.ItemID)
 
 	return UpdateEmbedResult{
 		ID:       resp.ID,

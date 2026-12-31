@@ -20,7 +20,7 @@ func (c *Client) CreateDocument(ctx context.Context, args CreateDocumentArgs) (C
 		return CreateDocumentResult{}, fmt.Errorf("url is required")
 	}
 
-	reqBody := buildCreateURLItemBody(args.URL, args.Title, args.X, args.Y, args.Width, args.ParentID)
+	reqBody := buildCreateURLItemBody(urlItem{url: args.URL, title: args.Title, x: args.X, y: args.Y, width: args.Width, parentID: args.ParentID})
 	respBody, err := c.request(ctx, http.MethodPost, "/boards/"+args.BoardID+"/documents", reqBody)
 	if err != nil {
 		return CreateDocumentResult{}, err
@@ -49,34 +49,7 @@ func (c *Client) CreateDocument(ctx context.Context, args CreateDocumentArgs) (C
 
 // GetDocument retrieves details of a specific document item.
 func (c *Client) GetDocument(ctx context.Context, args GetDocumentArgs) (GetDocumentResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return GetDocumentResult{}, err
-	}
-	if err := ValidateItemID(args.ItemID); err != nil {
-		return GetDocumentResult{}, err
-	}
-
-	cacheKey := CacheKeyItem(args.BoardID, args.ItemID)
-	if cached, ok := c.cache.Get(cacheKey); ok {
-		if result, ok := cached.(GetDocumentResult); ok {
-			return result, nil
-		}
-	}
-
-	respBody, err := c.request(ctx, http.MethodGet, "/boards/"+args.BoardID+"/documents/"+args.ItemID, nil)
-	if err != nil {
-		return GetDocumentResult{}, err
-	}
-
-	var resp documentItemResponse
-	if err := json.Unmarshal(respBody, &resp); err != nil {
-		return GetDocumentResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	result := documentDetails(resp)
-	c.cache.Set(cacheKey, result, c.cacheConfig.ItemTTL)
-
-	return result, nil
+	return fetchItem(ctx, c, itemRef{boardID: args.BoardID, collection: "documents", itemID: args.ItemID}, documentDetails)
 }
 
 // documentItemResponse mirrors the API's document item payload.
@@ -159,23 +132,11 @@ func (c *Client) UpdateDocument(ctx context.Context, args UpdateDocumentArgs) (U
 		}, nil
 	}
 
-	path := "/boards/" + args.BoardID + "/documents/" + args.ItemID
-	respBody, err := c.request(ctx, http.MethodPatch, path, reqBody)
+	ref := itemRef{boardID: args.BoardID, collection: "documents", itemID: args.ItemID}
+	resp, err := patchItem[documentItemResponse](ctx, c, ref, reqBody)
 	if err != nil {
 		return UpdateDocumentResult{}, err
 	}
-
-	var resp struct {
-		ID   string `json:"id"`
-		Data struct {
-			Title string `json:"title"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(respBody, &resp); err != nil {
-		return UpdateDocumentResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	c.cache.InvalidateItem(args.BoardID, args.ItemID)
 
 	return UpdateDocumentResult{
 		ID:      resp.ID,

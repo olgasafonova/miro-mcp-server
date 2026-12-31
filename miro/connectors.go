@@ -296,39 +296,13 @@ func (c *Client) UpdateConnector(ctx context.Context, args UpdateConnectorArgs) 
 
 // DeleteConnector removes a connector from a board.
 func (c *Client) DeleteConnector(ctx context.Context, args DeleteConnectorArgs) (DeleteConnectorResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return DeleteConnectorResult{}, err
-	}
-	if args.ConnectorID == "" {
-		return DeleteConnectorResult{}, fmt.Errorf("connector_id is required")
-	}
-
-	// Dry-run mode: return preview without deleting
-	if args.DryRun {
-		return DeleteConnectorResult{
-			Success: true,
-			ID:      args.ConnectorID,
-			Message: "[DRY RUN] Would delete connector " + args.ConnectorID + " from board " + args.BoardID,
-		}, nil
-	}
-
-	path := fmt.Sprintf("/boards/%s/connectors/%s", args.BoardID, args.ConnectorID)
-
-	_, err := c.request(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		return DeleteConnectorResult{
-			Success: false,
-			ID:      args.ConnectorID,
-			Message: fmt.Sprintf("Failed to delete connector: %v", err),
-		}, err
-	}
-
-	// Invalidate connectors cache
-	c.cache.InvalidatePrefix("connectors:" + args.BoardID)
-
-	return DeleteConnectorResult{
-		Success: true,
-		ID:      args.ConnectorID,
-		Message: "Connector deleted successfully",
-	}, nil
+	outcome, err := c.deleteByID(ctx, itemDelete{
+		itemRef:     itemRef{boardID: args.BoardID, collection: "connectors", itemID: args.ConnectorID},
+		idArg:       "connector_id",
+		label:       "Connector",
+		cachePrefix: "connectors:",
+		dryRun:      args.DryRun,
+		send:        c.request,
+	})
+	return DeleteConnectorResult(outcome), err
 }

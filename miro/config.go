@@ -193,8 +193,8 @@ func isValidTokenFormat(token string) bool {
 
 	// JWT-like format: three base64 segments separated by dots
 	if strings.Count(token, ".") == 2 {
-		parts := strings.Split(token, ".")
-		for _, part := range parts {
+		parts := strings.SplitSeq(token, ".")
+		for part := range parts {
 			if len(part) == 0 {
 				return false
 			}

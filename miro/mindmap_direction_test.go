@@ -10,10 +10,10 @@ import (
 )
 
 // directionNodeWire builds a child node whose data reports the given direction.
-func directionNodeWire(direction string) map[string]interface{} {
+func directionNodeWire(direction string) map[string]any {
 	node := mindmapNodeWire("n1", "Branch", false, "root1")
 	if direction != "" {
-		node["data"].(map[string]interface{})["direction"] = direction
+		node["data"].(map[string]any)["direction"] = direction
 	}
 	return node
 }
@@ -21,7 +21,7 @@ func directionNodeWire(direction string) map[string]interface{} {
 // directionClient records the POST body in got. As Miro does (checked live
 // 29-12-2026), it answers a create without a direction and a read with the one
 // the node has.
-func directionClient(t *testing.T, kept string, got *map[string]interface{}) *Client {
+func directionClient(t *testing.T, kept string, got *map[string]any) *Client {
 	t.Helper()
 	return newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -37,8 +37,8 @@ func directionClient(t *testing.T, kept string, got *map[string]interface{}) *Cl
 
 // sentDirection returns data.direction from a recorded create body, and
 // whether it was present.
-func sentDirection(body map[string]interface{}) (interface{}, bool) {
-	data, _ := body["data"].(map[string]interface{})
+func sentDirection(body map[string]any) (any, bool) {
+	data, _ := body["data"].(map[string]any)
 	value, present := data["direction"]
 	return value, present
 }
@@ -58,13 +58,13 @@ func TestCreateMindmapNode_SendsDirection(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.requested, func(t *testing.T) {
-			var body map[string]interface{}
+			var body map[string]any
 			result, err := createWithDirection(directionClient(t, tc.sent, &body), "root1", tc.requested)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			sent, _ := sentDirection(body)
-			checkMindmapField(t, "data.direction", sent, interface{}(tc.sent))
+			checkMindmapField(t, "data.direction", sent, any(tc.sent))
 			checkMindmapField(t, "Direction", result.Direction, tc.sent)
 			checkMindmapField(t, "warning", strings.Contains(result.Message, "WARNING"), false)
 		})
@@ -72,7 +72,7 @@ func TestCreateMindmapNode_SendsDirection(t *testing.T) {
 }
 
 func TestCreateMindmapNode_OmitsDirectionByDefault(t *testing.T) {
-	var body map[string]interface{}
+	var body map[string]any
 	result, err := createWithDirection(directionClient(t, "end", &body), "root1", "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -87,7 +87,7 @@ func TestCreateMindmapNode_OmitsDirectionByDefault(t *testing.T) {
 // success. Miro does this when x and y put the node on the other side.
 func TestCreateMindmapNode_WarnsWhenDirectionNotApplied(t *testing.T) {
 	for kept, want := range map[string]string{"end": "Miro reported 'end'", "": "Miro reported 'none'"} {
-		var body map[string]interface{}
+		var body map[string]any
 		result, err := createWithDirection(directionClient(t, kept, &body), "root1", "left")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -160,7 +160,7 @@ func TestCreateMindmapNode_RejectsInvalidDirection(t *testing.T) {
 }
 
 func TestGetMindmapNode_ReturnsDirection(t *testing.T) {
-	var body map[string]interface{}
+	var body map[string]any
 	client := directionClient(t, "start", &body)
 	result, err := client.GetMindmapNode(context.Background(), GetMindmapNodeArgs{BoardID: "board123", NodeID: "n1"})
 	if err != nil {

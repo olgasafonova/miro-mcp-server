@@ -34,11 +34,6 @@ func newTestRegistry(mock *MockClient) *HandlerRegistry {
 	return NewHandlerRegistry(mock, testLogger())
 }
 
-// strPtr is a helper for pointer to string.
-func strPtr(s string) *string {
-	return &s
-}
-
 // mustSucceed fails the test immediately on an unexpected handler error.
 func mustSucceed(t *testing.T, err error) {
 	t.Helper()
@@ -154,7 +149,7 @@ func assertBuiltTool(t *testing.T, tool *mcp.Tool, tt buildToolCase) {
 		t.Errorf("IdempotentHint = %v, want %v", tool.Annotations.IdempotentHint, tt.expectIdem)
 	}
 	assertBoolHint(t, "DestructiveHint", tool.Annotations.DestructiveHint, tt.expectDestr)
-	assertBoolHint(t, "OpenWorldHint", tool.Annotations.OpenWorldHint, ptr(tt.expectOpenWorld))
+	assertBoolHint(t, "OpenWorldHint", tool.Annotations.OpenWorldHint, new(tt.expectOpenWorld))
 }
 
 func TestBuildTool(t *testing.T) {
@@ -183,7 +178,7 @@ func TestBuildTool(t *testing.T) {
 				Idempotent:  true,
 			},
 			expectTitle:     "Test Delete",
-			expectDestr:     ptr(true),
+			expectDestr:     new(true),
 			expectIdem:      true,
 			expectOpenWorld: true,
 		},
@@ -194,7 +189,7 @@ func TestBuildTool(t *testing.T) {
 				Title: "Test Create",
 			},
 			expectTitle:     "Test Create",
-			expectDestr:     ptr(false),
+			expectDestr:     new(false),
 			expectOpenWorld: true,
 		},
 		{
@@ -203,7 +198,7 @@ func TestBuildTool(t *testing.T) {
 				Name:      "test_local",
 				Title:     "Test Local",
 				ReadOnly:  true,
-				OpenWorld: ptr(false),
+				OpenWorld: new(false),
 			},
 			expectTitle:     "Test Local",
 			expectRO:        true,
@@ -232,11 +227,11 @@ func TestEmittedToolAnnotations(t *testing.T) {
 		destructive *bool
 		openWorld   bool
 	}{
-		{"miro_create_sticky", ptr(false), true},
-		{"miro_bulk_create", ptr(false), true},
-		{"miro_attach_tag", ptr(false), true},
-		{"miro_delete_item", ptr(true), true},
-		{"miro_update_doc", ptr(true), true},
+		{"miro_create_sticky", new(false), true},
+		{"miro_bulk_create", new(false), true},
+		{"miro_attach_tag", new(false), true},
+		{"miro_delete_item", new(true), true},
+		{"miro_update_doc", new(true), true},
 		{"miro_list_boards", nil, true},
 		{"miro_tool_search", nil, false},
 		{"miro_get_audit_log", nil, false},
@@ -250,7 +245,7 @@ func TestEmittedToolAnnotations(t *testing.T) {
 			}
 			ann := registry.buildTool(spec).Annotations
 			assertBoolHint(t, "DestructiveHint", ann.DestructiveHint, c.destructive)
-			assertBoolHint(t, "OpenWorldHint", ann.OpenWorldHint, ptr(c.openWorld))
+			assertBoolHint(t, "OpenWorldHint", ann.OpenWorldHint, new(c.openWorld))
 		})
 	}
 }
@@ -741,7 +736,7 @@ func TestArgsToMap_NestedStruct(t *testing.T) {
 	if result["name"] != "outer" {
 		t.Errorf("name = %v, want 'outer'", result["name"])
 	}
-	inner, ok := result["inner"].(map[string]interface{})
+	inner, ok := result["inner"].(map[string]any)
 	if !ok {
 		t.Fatalf("inner should be a map, got %T", result["inner"])
 	}

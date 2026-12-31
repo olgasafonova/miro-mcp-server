@@ -37,7 +37,7 @@ func buildMemberListQuery(args ListBoardMembersArgs, limit int) url.Values {
 type memberRequest struct {
 	method string
 	path   string
-	body   interface{}
+	body   any
 }
 
 // fetchMemberJSON issues a request against the member endpoints and decodes
@@ -159,8 +159,8 @@ func memberDisplayName(member BoardMember) string {
 }
 
 // buildShareBody assembles the invitation payload. The message is optional.
-func buildShareBody(email, role, message string) map[string]interface{} {
-	reqBody := map[string]interface{}{
+func buildShareBody(email, role, message string) map[string]any {
+	reqBody := map[string]any{
 		"emails": []string{email},
 		"role":   role,
 	}
@@ -265,7 +265,7 @@ func (c *Client) UpdateBoardMember(ctx context.Context, args UpdateBoardMemberAr
 	member, err := fetchMemberJSON[BoardMember](ctx, c, memberRequest{
 		method: http.MethodPatch,
 		path:   path,
-		body:   map[string]interface{}{"role": args.Role},
+		body:   map[string]any{"role": args.Role},
 	})
 	if err != nil {
 		return UpdateBoardMemberResult{}, err

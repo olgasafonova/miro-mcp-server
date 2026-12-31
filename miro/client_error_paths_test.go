@@ -251,8 +251,8 @@ func TestClientOps_CoverEveryMethod(t *testing.T) {
 	inTable := clientOpNames(t)
 
 	iface := reflect.TypeFor[MiroClient]()
-	for i := range iface.NumMethod() {
-		name := iface.Method(i).Name
+	for method := range iface.Methods() {
+		name := method.Name
 		_, elsewhere := opsTestedElsewhere[name]
 		if inTable[name] == elsewhere {
 			t.Errorf("%s must be either in the table or in opsTestedElsewhere (table: %v, elsewhere: %v)", name, inTable[name], elsewhere)

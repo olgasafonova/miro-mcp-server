@@ -8,7 +8,7 @@ import (
 type MockSelector struct {
 	responses map[string]struct {
 		tool string
-		args map[string]interface{}
+		args map[string]any
 	}
 }
 
@@ -16,19 +16,19 @@ func NewMockSelector() *MockSelector {
 	return &MockSelector{
 		responses: make(map[string]struct {
 			tool string
-			args map[string]interface{}
+			args map[string]any
 		}),
 	}
 }
 
-func (m *MockSelector) SetResponse(prompt, tool string, args map[string]interface{}) {
+func (m *MockSelector) SetResponse(prompt, tool string, args map[string]any) {
 	m.responses[prompt] = struct {
 		tool string
-		args map[string]interface{}
+		args map[string]any
 	}{tool: tool, args: args}
 }
 
-func (m *MockSelector) SelectTool(prompt string) (string, map[string]interface{}, error) {
+func (m *MockSelector) SelectTool(prompt string) (string, map[string]any, error) {
 	if resp, ok := m.responses[prompt]; ok {
 		return resp.tool, resp.args, nil
 	}
@@ -223,7 +223,7 @@ func TestEvaluateArguments(t *testing.T) {
 				ID:     "test-1",
 				Tool:   "miro_create_sticky",
 				Prompt: "Create yellow sticky saying Hello",
-				ExpectedArgs: map[string]interface{}{
+				ExpectedArgs: map[string]any{
 					"content": "Hello",
 					"color":   "yellow",
 				},
@@ -234,7 +234,7 @@ func TestEvaluateArguments(t *testing.T) {
 	}
 
 	selector := NewMockSelector()
-	selector.SetResponse("Create yellow sticky saying Hello", "miro_create_sticky", map[string]interface{}{
+	selector.SetResponse("Create yellow sticky saying Hello", "miro_create_sticky", map[string]any{
 		"board_id": "abc123",
 		"content":  "Hello",
 		"color":    "yellow",
@@ -261,7 +261,7 @@ func TestEvaluateArgumentsWithMissingArg(t *testing.T) {
 				ID:           "test-1",
 				Tool:         "miro_create_sticky",
 				Prompt:       "Create sticky",
-				ExpectedArgs: map[string]interface{}{},
+				ExpectedArgs: map[string]any{},
 				RequiredArgs: []string{"board_id", "content"},
 				Category:     "create",
 			},
@@ -269,7 +269,7 @@ func TestEvaluateArgumentsWithMissingArg(t *testing.T) {
 	}
 
 	selector := NewMockSelector()
-	selector.SetResponse("Create sticky", "miro_create_sticky", map[string]interface{}{
+	selector.SetResponse("Create sticky", "miro_create_sticky", map[string]any{
 		"board_id": "abc123",
 		// Missing "content"
 	})
@@ -287,8 +287,8 @@ func TestEvaluateArgumentsWithMissingArg(t *testing.T) {
 func TestCompareValues(t *testing.T) {
 	tests := []struct {
 		name     string
-		expected interface{}
-		actual   interface{}
+		expected any
+		actual   any
 		want     bool
 	}{
 		{"equal strings", "hello", "hello", true},

@@ -8,7 +8,7 @@ var auditTools = []ToolSpec{
 		Title:     "Get Audit Log",
 		Category:  "audit",
 		ReadOnly:  true,
-		OpenWorld: ptr(false),
+		OpenWorld: new(false),
 		Description: `Query THIS SERVER's local execution log — which MCP tools ran here, when, and whether they succeeded. Covers this process only; it knows nothing about actions taken in Miro's UI or by other clients.
 
 USE WHEN debugging what this server did. For who did what in the Miro workspace, use miro_get_org_audit_logs instead.
@@ -47,7 +47,7 @@ RETURNS: user, team, organization, application (each id + name), and the scopes 
 		Title:     "Get Desire Path Report",
 		Category:  "audit",
 		ReadOnly:  true,
-		OpenWorld: ptr(false),
+		OpenWorld: new(false),
 		Description: `Query desire path normalizations. Shows what agents tried to send and how it was auto-corrected (URLs in ID fields, camelCase keys, string numbers, etc.). USE WHEN reviewing tool usage patterns to improve descriptions or schemas.
 
 Filter by tool name or normalizer rule. Returns top patterns and recent events.`,

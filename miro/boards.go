@@ -156,8 +156,8 @@ func (c *Client) GetBoard(ctx context.Context, args GetBoardArgs) (GetBoardResul
 // boardFields collects the optional board attributes (name, description,
 // team) that are shared by the create, copy, and update request bodies.
 // Empty values are omitted.
-func boardFields(name, description, teamID string) map[string]interface{} {
-	reqBody := make(map[string]interface{})
+func boardFields(name, description, teamID string) map[string]any {
+	reqBody := make(map[string]any)
 	if name != "" {
 		reqBody["name"] = name
 	}

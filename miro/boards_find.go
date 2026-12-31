@@ -174,7 +174,7 @@ func (c *Client) findBoardMatch(ctx context.Context, name string) (boardMatch, e
 	var acc boardMatchAccumulator
 	offset := ""
 
-	for page := 0; page < MaxFindBoardPages; page++ {
+	for range MaxFindBoardPages {
 		result, err := c.ListBoards(ctx, ListBoardsArgs{
 			Query:  name,
 			Limit:  MaxBoardLimit,

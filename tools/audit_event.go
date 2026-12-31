@@ -67,7 +67,7 @@ func applyOutcome(event *audit.EventBuilder, result any, err error) {
 
 // argsToMap converts a struct to a map for audit logging via JSON round-trip.
 // Returns nil on marshal/unmarshal error.
-func argsToMap(v any) map[string]interface{} {
+func argsToMap(v any) map[string]any {
 	if v == nil {
 		return nil
 	}
@@ -75,7 +75,7 @@ func argsToMap(v any) map[string]interface{} {
 	if err != nil {
 		return nil
 	}
-	var result map[string]interface{}
+	var result map[string]any
 	if err := json.Unmarshal(data, &result); err != nil {
 		return nil
 	}

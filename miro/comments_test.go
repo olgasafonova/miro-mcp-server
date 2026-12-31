@@ -11,24 +11,24 @@ import (
 
 // wireComment builds the API's comment-thread shape as captured live on
 // 13-08-2026.
-func wireComment(id string, resolved bool, itemID string, messages ...string) map[string]interface{} {
-	msgs := make([]map[string]interface{}, len(messages))
+func wireComment(id string, resolved bool, itemID string, messages ...string) map[string]any {
+	msgs := make([]map[string]any, len(messages))
 	for i, content := range messages {
-		msgs[i] = map[string]interface{}{
+		msgs[i] = map[string]any{
 			"id": "msg-" + content, "type": "message", "content": content,
 			"createdAt": "2026-08-12T22:44:21Z",
-			"createdBy": map[string]interface{}{"id": "u1", "type": "user", "name": "Olga Safonova"},
+			"createdBy": map[string]any{"id": "u1", "type": "user", "name": "Olga Safonova"},
 		}
 	}
-	c := map[string]interface{}{
+	c := map[string]any{
 		"id": id, "type": "comment", "resolved": resolved,
 		"createdAt": "2026-08-12T22:44:21Z",
-		"createdBy": map[string]interface{}{"id": "u1", "type": "user", "name": "Olga Safonova"},
+		"createdBy": map[string]any{"id": "u1", "type": "user", "name": "Olga Safonova"},
 		"messages":  msgs,
-		"position":  map[string]interface{}{"type": "canvas", "x": 0.0, "y": 0.0},
+		"position":  map[string]any{"type": "canvas", "x": 0.0, "y": 0.0},
 	}
 	if itemID != "" {
-		c["position"] = map[string]interface{}{"type": "attached", "x": 0.0, "y": 0.0, "itemId": itemID}
+		c["position"] = map[string]any{"type": "attached", "x": 0.0, "y": 0.0, "itemId": itemID}
 	}
 	return c
 }
@@ -41,7 +41,7 @@ func TestCreateComment_BoardLevel(t *testing.T) {
 		if !strings.Contains(r.URL.Path, "/comments") {
 			t.Errorf("path = %s, want /comments", r.URL.Path)
 		}
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if body["content"] != "First!" {
 			t.Errorf("content = %v, want 'First!'", body["content"])
@@ -71,7 +71,7 @@ func TestCreateComment_BoardLevel(t *testing.T) {
 
 func TestCreateComment_AttachedToItem(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if body["itemId"] != "item42" {
 			t.Errorf("itemId = %v, want 'item42'", body["itemId"])
@@ -109,8 +109,8 @@ func TestListComments_ProjectsThreads(t *testing.T) {
 			t.Errorf("limit = %q, want '20'", got)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": []any{
 				wireComment("c1", true, "", "resolved thread", "with a reply"),
 				wireComment("c2", false, "item9", "open thread"),
 			},
@@ -165,8 +165,8 @@ func assertCommentThreadProjection(t *testing.T, result ListCommentsResult) {
 func TestListComments_EmptyBoardHasMessage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []interface{}{}, "total": 0, "offset": 0, "size": 0,
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": []any{}, "total": 0, "offset": 0, "size": 0,
 		})
 	}))
 	defer server.Close()
@@ -204,12 +204,12 @@ func TestReplyComment_PostsToMessages(t *testing.T) {
 }
 
 func TestResolveComment_DefaultsToResolve(t *testing.T) {
-	var sentResolved interface{}
+	var sentResolved any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPatch {
 			t.Errorf("method = %s, want PATCH", r.Method)
 		}
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		sentResolved = body["resolved"]
 		w.Header().Set("Content-Type", "application/json")
@@ -234,7 +234,7 @@ func TestResolveComment_DefaultsToResolve(t *testing.T) {
 
 func TestResolveComment_ReopenSendsFalse(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if body["resolved"] != false {
 			t.Errorf("sent resolved = %v, want false", body["resolved"])
@@ -264,7 +264,7 @@ func TestCommentErrors_CarryExperimentalHint(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"message": "not found"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"message": "not found"})
 	}))
 	defer server.Close()
 

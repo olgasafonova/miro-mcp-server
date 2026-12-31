@@ -12,7 +12,7 @@ import (
 // ToolSelector is an interface that an LLM or mock can implement for testing
 type ToolSelector interface {
 	// SelectTool returns the tool name and arguments for a given natural language input
-	SelectTool(prompt string) (toolName string, args map[string]interface{}, err error)
+	SelectTool(prompt string) (toolName string, args map[string]any, err error)
 }
 
 // EvaluateToolSelection runs tool selection tests against a selector.
@@ -203,7 +203,7 @@ func evaluateArgumentTest(test ArgumentTest, selector ToolSelector) ArgumentResu
 }
 
 // checkRequiredArgs marks any required-but-absent args as missing on result.
-func checkRequiredArgs(actualArgs map[string]interface{}, required []string, result *ArgumentResult) {
+func checkRequiredArgs(actualArgs map[string]any, required []string, result *ArgumentResult) {
 	for _, reqArg := range required {
 		if _, exists := actualArgs[reqArg]; !exists {
 			result.Passed = false
@@ -214,7 +214,7 @@ func checkRequiredArgs(actualArgs map[string]interface{}, required []string, res
 
 // checkExpectedArgs verifies each expected arg is present and value-equal,
 // recording missing or mismatched entries on result.
-func checkExpectedArgs(actualArgs, expected map[string]interface{}, result *ArgumentResult) {
+func checkExpectedArgs(actualArgs, expected map[string]any, result *ArgumentResult) {
 	for key, expectedValue := range expected {
 		actualValue, exists := actualArgs[key]
 		if !exists {
@@ -277,7 +277,7 @@ func ensureToolMetric(metrics *EvalMetrics, name string) {
 
 // compareValues compares expected and actual values, tolerating the float64
 // coercion JSON unmarshaling applies to numbers.
-func compareValues(expected, actual interface{}) bool {
+func compareValues(expected, actual any) bool {
 	if expected == nil || actual == nil {
 		return expected == actual
 	}

@@ -40,7 +40,7 @@ func TestCreateShape_UnknownColor(t *testing.T) {
 }
 
 func TestApplyOptionalEnum_EmptyMeansLeaveOut(t *testing.T) {
-	style := map[string]interface{}{}
+	style := map[string]any{}
 	if err := applyOptionalEnum(style, shapeTextAlignField, ""); err != nil || len(style) != 0 {
 		t.Errorf("got %v, %v; want an untouched style", style, err)
 	}

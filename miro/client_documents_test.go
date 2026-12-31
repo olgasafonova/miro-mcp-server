@@ -20,7 +20,7 @@ func newDocumentTestClient(t *testing.T, handler http.HandlerFunc) *Client {
 }
 
 // documentJSONHandler returns a handler that writes the given payload as JSON.
-func documentJSONHandler(payload map[string]interface{}) http.HandlerFunc {
+func documentJSONHandler(payload map[string]any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(payload)
@@ -64,9 +64,9 @@ func multipartDocHandler(t *testing.T, expect multipartDocExpect) http.HandlerFu
 		if !strings.HasPrefix(ct, "multipart/form-data") {
 			t.Errorf("expected multipart/form-data, got %s", ct)
 		}
-		documentJSONHandler(map[string]interface{}{
+		documentJSONHandler(map[string]any{
 			"id": expect.id,
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title": expect.title,
 			},
 		})(w, r)
@@ -81,18 +81,18 @@ func TestGetDocument_Success(t *testing.T) {
 		if !strings.HasSuffix(r.URL.Path, "/boards/board123/documents/doc789") {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
-		documentJSONHandler(map[string]interface{}{
+		documentJSONHandler(map[string]any{
 			"id":   "doc789",
 			"type": "document",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":       "Q4 Report",
 				"documentUrl": "https://miro.com/documents/doc789.pdf",
 			},
-			"position": map[string]interface{}{
+			"position": map[string]any{
 				"x": 300.0,
 				"y": 400.0,
 			},
-			"geometry": map[string]interface{}{
+			"geometry": map[string]any{
 				"width":  400.0,
 				"height": 300.0,
 			},
@@ -170,7 +170,7 @@ func TestDocumentValidationErrors(t *testing.T) {
 
 // documentWriteHandler asserts the request method and path fragment, then
 // responds with the given document payload.
-func documentWriteHandler(t *testing.T, method, pathPart string, payload map[string]interface{}) http.HandlerFunc {
+func documentWriteHandler(t *testing.T, method, pathPart string, payload map[string]any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != method {
 			t.Errorf("expected %s, got %s", method, r.Method)
@@ -184,14 +184,14 @@ func documentWriteHandler(t *testing.T, method, pathPart string, payload map[str
 
 // TestDocumentWrite_Success covers the JSON create and update paths.
 func TestDocumentWrite_Success(t *testing.T) {
-	docPayload := func(title string) map[string]interface{} {
-		return map[string]interface{}{"id": "doc123", "data": map[string]interface{}{"title": title}}
+	docPayload := func(title string) map[string]any {
+		return map[string]any{"id": "doc123", "data": map[string]any{"title": title}}
 	}
 	tests := []struct {
 		name      string
 		method    string
 		pathPart  string
-		payload   map[string]interface{}
+		payload   map[string]any
 		call      func(c *Client) (id, title string, err error)
 		wantTitle string
 	}{
@@ -217,7 +217,7 @@ func TestDocumentWrite_Success(t *testing.T) {
 			payload:  docPayload("Updated document"),
 			call: func(c *Client) (string, string, error) {
 				result, err := c.UpdateDocument(context.Background(), UpdateDocumentArgs{
-					BoardID: "board123", ItemID: "doc123", Title: strPtr("Updated document"),
+					BoardID: "board123", ItemID: "doc123", Title: new("Updated document"),
 				})
 				if err != nil {
 					return "", "", err
@@ -247,11 +247,11 @@ func TestDocumentWrite_Success(t *testing.T) {
 func TestCreateDocument_WithAllFields(t *testing.T) {
 	// Tests CreateDocument with all optional fields
 	client := newDocumentTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify data section
-		data, ok := body["data"].(map[string]interface{})
+		data, ok := body["data"].(map[string]any)
 		if !ok {
 			t.Error("expected 'data' field")
 		}
@@ -261,7 +261,7 @@ func TestCreateDocument_WithAllFields(t *testing.T) {
 		if data["title"] != "Test Document" {
 			t.Errorf("title = %v, want 'Test Document'", data["title"])
 		}
-		documentJSONHandler(map[string]interface{}{
+		documentJSONHandler(map[string]any{
 			"id":   "doc123",
 			"type": "document",
 		})(w, r)

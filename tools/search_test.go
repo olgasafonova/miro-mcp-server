@@ -84,7 +84,7 @@ func TestScoreTools_NoMatchReturnsEmpty(t *testing.T) {
 func TestScoreTools_LimitDefault(t *testing.T) {
 	// Build a fixture larger than the default limit (10).
 	manyTools := make([]ToolSpec, 0, 15)
-	for i := 0; i < 15; i++ {
+	for i := range 15 {
 		manyTools = append(manyTools, ToolSpec{
 			Name:        "miro_match_" + string(rune('a'+i)),
 			Category:    "read",

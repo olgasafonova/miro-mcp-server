@@ -21,9 +21,9 @@ func embCheckRequest(t *testing.T, r *http.Request, method, pathFragment string)
 }
 
 // embSection extracts a nested JSON object such as data or geometry from a request body.
-func embSection(t *testing.T, body map[string]interface{}, key string) map[string]interface{} {
+func embSection(t *testing.T, body map[string]any, key string) map[string]any {
 	t.Helper()
-	m, ok := body[key].(map[string]interface{})
+	m, ok := body[key].(map[string]any)
 	if !ok {
 		t.Fatalf("expected %s in request body, got %v", key, body[key])
 	}
@@ -31,7 +31,7 @@ func embSection(t *testing.T, body map[string]interface{}, key string) map[strin
 }
 
 // embCheckField verifies a field of a decoded JSON object.
-func embCheckField(t *testing.T, m map[string]interface{}, field string, want interface{}) {
+func embCheckField(t *testing.T, m map[string]any, field string, want any) {
 	t.Helper()
 	if m[field] != want {
 		t.Errorf("%s = %v, want %v", field, m[field], want)
@@ -39,7 +39,7 @@ func embCheckField(t *testing.T, m map[string]interface{}, field string, want in
 }
 
 // embCheckEq verifies a single result field against its expected value.
-func embCheckEq(t *testing.T, name string, got, want interface{}) {
+func embCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -47,7 +47,7 @@ func embCheckEq(t *testing.T, name string, got, want interface{}) {
 }
 
 // embServeJSON writes a JSON response.
-func embServeJSON(w http.ResponseWriter, v interface{}) {
+func embServeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
 }
@@ -57,7 +57,7 @@ func TestEmbeds_Success(t *testing.T) {
 		name     string
 		method   string
 		pathFrag string
-		respData map[string]interface{}
+		respData map[string]any
 		call     func(*Client) (id, url string, err error)
 		wantURL  string
 	}{
@@ -65,7 +65,7 @@ func TestEmbeds_Success(t *testing.T) {
 			name:     "create embed",
 			method:   http.MethodPost,
 			pathFrag: "/embeds",
-			respData: map[string]interface{}{
+			respData: map[string]any{
 				"url": "https://youtube.com/watch?v=test",
 			},
 			call: func(c *Client) (string, string, error) {
@@ -83,7 +83,7 @@ func TestEmbeds_Success(t *testing.T) {
 			name:     "update embed",
 			method:   http.MethodPatch,
 			pathFrag: "/embeds/",
-			respData: map[string]interface{}{
+			respData: map[string]any{
 				"url":         "https://youtube.com/watch?v=123",
 				"providerUrl": "youtube.com",
 			},
@@ -91,7 +91,7 @@ func TestEmbeds_Success(t *testing.T) {
 				result, err := c.UpdateEmbed(context.Background(), UpdateEmbedArgs{
 					BoardID: "board123",
 					ItemID:  "embed123",
-					URL:     strPtr("https://youtube.com/watch?v=123"),
+					URL:     new("https://youtube.com/watch?v=123"),
 				})
 				if err != nil {
 					return "", "", err
@@ -106,7 +106,7 @@ func TestEmbeds_Success(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				embCheckRequest(t, r, tt.method, tt.pathFrag)
-				embServeJSON(w, map[string]interface{}{"id": "embed123", "data": tt.respData})
+				embServeJSON(w, map[string]any{"id": "embed123", "data": tt.respData})
 			}))
 			defer server.Close()
 
@@ -159,14 +159,14 @@ func TestCreateEmbed_ValidationErrors(t *testing.T) {
 func TestCreateEmbed_WithAllFields(t *testing.T) {
 	// Tests CreateEmbed with all optional fields
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		data := embSection(t, body, "data")
 		embCheckField(t, data, "url", "https://youtube.com/watch?v=abc123")
 		embCheckField(t, data, "mode", "modal")
 
-		embServeJSON(w, map[string]interface{}{
+		embServeJSON(w, map[string]any{
 			"id":   "embed123",
 			"type": "embed",
 		})
@@ -228,7 +228,7 @@ func TestUpdateEmbed_Validation(t *testing.T) {
 
 func TestUpdateEmbed_WithAllFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		data := embSection(t, body, "data")
@@ -239,9 +239,9 @@ func TestUpdateEmbed_WithAllFields(t *testing.T) {
 		embCheckField(t, geom, "width", float64(800))
 		embCheckField(t, geom, "height", float64(600))
 
-		embServeJSON(w, map[string]interface{}{
+		embServeJSON(w, map[string]any{
 			"id": "embed123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"url":         "https://youtube.com/watch?v=456",
 				"providerUrl": "youtube.com",
 			},
@@ -255,8 +255,8 @@ func TestUpdateEmbed_WithAllFields(t *testing.T) {
 	result, err := client.UpdateEmbed(context.Background(), UpdateEmbedArgs{
 		BoardID: "board123",
 		ItemID:  "embed123",
-		URL:     strPtr("https://youtube.com/watch?v=456"),
-		Mode:    strPtr("modal"),
+		URL:     new("https://youtube.com/watch?v=456"),
+		Mode:    new("modal"),
 		Width:   &width,
 		Height:  &height,
 	})

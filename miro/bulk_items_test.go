@@ -131,7 +131,7 @@ func TestBulkUpdate_EachTypeGoesToItsOwnEndpoint(t *testing.T) {
 	got, err := c.BulkUpdate(context.Background(), BulkUpdateArgs{BoardID: "b1", Items: []BulkUpdateItem{
 		{ItemID: "1", Type: "sticky_note", Content: &text},
 		{ItemID: "2", Type: "text", TextColor: &color},
-		{ItemID: "3", X: floatPtr(1), Y: floatPtr(2), Width: floatPtr(3), Height: floatPtr(4), Color: &color, ParentID: &frame},
+		{ItemID: "3", X: new(float64(1)), Y: new(float64(2)), Width: new(float64(3)), Height: new(float64(4)), Color: &color, ParentID: &frame},
 	}})
 
 	if err != nil || got.Updated != 3 {

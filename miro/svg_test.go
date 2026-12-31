@@ -16,14 +16,14 @@ import (
 
 // newBoardItemsServer serves the given items from the board items endpoint and
 // an empty list from the connectors endpoint.
-func newBoardItemsServer(items []map[string]interface{}) *httptest.Server {
+func newBoardItemsServer(items []map[string]any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if strings.Contains(r.URL.Path, "/connectors") {
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{}, "cursor": ""})
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": []any{}, "cursor": ""})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": items, "cursor": ""})
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": items, "cursor": ""})
 	}))
 }
 
@@ -47,7 +47,7 @@ func requireSVGContains(t *testing.T, svg, substr, what string) {
 // requireWellFormedXML asserts the rendered SVG parses as XML.
 func requireWellFormedXML(t *testing.T, svg string) {
 	t.Helper()
-	if err := xml.Unmarshal([]byte(svg), new(interface{})); err != nil {
+	if err := xml.Unmarshal([]byte(svg), new(any)); err != nil {
 		t.Errorf("rendered SVG is not well-formed XML: %v\n%s", err, svg)
 	}
 }
@@ -186,8 +186,8 @@ func TestCreateFromSVG_CreatesShapesAndText(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		created = append(created, r.URL.Path)
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"id": "item-1", "data": map[string]interface{}{"shape": "rectangle"},
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id": "item-1", "data": map[string]any{"shape": "rectangle"},
 		})
 	}))
 	defer server.Close()
@@ -252,10 +252,10 @@ func TestCreateFromSVG_PartialFailureNamesCreated(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		if calls > 1 {
 			w.WriteHeader(http.StatusInternalServerError)
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{"message": "boom"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"message": "boom"})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"id": "item-1"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "item-1"})
 	}))
 	defer server.Close()
 
@@ -276,24 +276,24 @@ func TestCreateFromSVG_PartialFailureNamesCreated(t *testing.T) {
 // Board rendering (read direction)
 // =============================================================================
 
-func svgBoardItems() []map[string]interface{} {
-	return []map[string]interface{}{
+func svgBoardItems() []map[string]any {
+	return []map[string]any{
 		{
 			"id": "f1", "type": "frame",
-			"position": map[string]interface{}{"x": 100.0, "y": 100.0},
-			"geometry": map[string]interface{}{"width": 400.0, "height": 300.0},
-			"data":     map[string]interface{}{"title": "Sprint"},
+			"position": map[string]any{"x": 100.0, "y": 100.0},
+			"geometry": map[string]any{"width": 400.0, "height": 300.0},
+			"data":     map[string]any{"title": "Sprint"},
 		},
 		{
 			"id": "s1", "type": "sticky_note",
-			"position": map[string]interface{}{"x": 50.0, "y": 60.0},
-			"geometry": map[string]interface{}{"width": 100.0, "height": 100.0},
-			"data":     map[string]interface{}{"content": "<p>Do the thing</p>"},
-			"style":    map[string]interface{}{"fillColor": "light_yellow"},
+			"position": map[string]any{"x": 50.0, "y": 60.0},
+			"geometry": map[string]any{"width": 100.0, "height": 100.0},
+			"data":     map[string]any{"content": "<p>Do the thing</p>"},
+			"style":    map[string]any{"fillColor": "light_yellow"},
 		},
 		{
 			"id": "e1", "type": "embed",
-			"position": map[string]interface{}{"x": 0.0, "y": 0.0},
+			"position": map[string]any{"x": 0.0, "y": 0.0},
 		},
 	}
 }
@@ -327,10 +327,10 @@ func TestReadBoardSVG_RendersAndCounts(t *testing.T) {
 }
 
 func TestReadBoardSVG_EscapesContent(t *testing.T) {
-	server := newBoardItemsServer([]map[string]interface{}{{
+	server := newBoardItemsServer([]map[string]any{{
 		"id": "t1", "type": "text",
-		"position": map[string]interface{}{"x": 0.0, "y": 0.0},
-		"data":     map[string]interface{}{"content": `a < b & "c"`},
+		"position": map[string]any{"x": 0.0, "y": 0.0},
+		"data":     map[string]any{"content": `a < b & "c"`},
 	}})
 	defer server.Close()
 
@@ -347,19 +347,19 @@ func TestReadBoardSVG_EscapesContent(t *testing.T) {
 // rendered shape must come back out, proving read and create speak the same
 // dialect.
 func TestSVGRoundTrip(t *testing.T) {
-	server := newBoardItemsServer([]map[string]interface{}{
+	server := newBoardItemsServer([]map[string]any{
 		{
 			"id": "sh1", "type": "shape",
-			"position": map[string]interface{}{"x": 100.0, "y": 200.0},
-			"geometry": map[string]interface{}{"width": 80.0, "height": 40.0},
-			"style":    map[string]interface{}{"fillColor": "#00ff00"},
+			"position": map[string]any{"x": 100.0, "y": 200.0},
+			"geometry": map[string]any{"width": 80.0, "height": 40.0},
+			"style":    map[string]any{"fillColor": "#00ff00"},
 		},
 		{
 			// The API carries the shape kind in data.shape, not style.
 			"id": "sh2", "type": "shape",
-			"position": map[string]interface{}{"x": 300.0, "y": 300.0},
-			"geometry": map[string]interface{}{"width": 60.0, "height": 60.0},
-			"data":     map[string]interface{}{"shape": "circle"},
+			"position": map[string]any{"x": 300.0, "y": 300.0},
+			"geometry": map[string]any{"width": 60.0, "height": 60.0},
+			"data":     map[string]any{"shape": "circle"},
 		},
 	})
 	defer server.Close()

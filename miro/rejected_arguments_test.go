@@ -10,7 +10,7 @@ import (
 // and the error names the argument.
 func TestRejectedArguments(t *testing.T) {
 	const badColor = "no-such-color"
-	bad := strPtr(badColor)
+	bad := new(badColor)
 	sideways := "sideways"
 	tests := []struct {
 		name string

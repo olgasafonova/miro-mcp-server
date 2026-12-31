@@ -13,7 +13,7 @@ import (
 // App cards are custom cards with fields and external app integration.
 
 // setIfNonEmpty assigns value into m at key only when value is non-empty.
-func setIfNonEmpty(m map[string]interface{}, key, value string) {
+func setIfNonEmpty(m map[string]any, key, value string) {
 	if value != "" {
 		m[key] = value
 	}
@@ -36,7 +36,7 @@ func normalizeAppCardColor(idx int, fieldKey, value string) (string, error) {
 // buildAppCardField translates a single AppCardField into the API map representation,
 // normalizing colors and dropping unset fields. Returns the field's index-tagged
 // error if any color fails to normalize.
-func buildAppCardField(i int, f AppCardField) (map[string]interface{}, error) {
+func buildAppCardField(i int, f AppCardField) (map[string]any, error) {
 	fillColor, err := normalizeAppCardColor(i, "fill_color", f.FillColor)
 	if err != nil {
 		return nil, err
@@ -46,7 +46,7 @@ func buildAppCardField(i int, f AppCardField) (map[string]interface{}, error) {
 		return nil, err
 	}
 
-	out := map[string]interface{}{}
+	out := map[string]any{}
 	setIfNonEmpty(out, "value", f.Value)
 	setIfNonEmpty(out, "fillColor", fillColor)
 	setIfNonEmpty(out, "textColor", textColor)
@@ -57,8 +57,8 @@ func buildAppCardField(i int, f AppCardField) (map[string]interface{}, error) {
 
 // buildAppCardFields converts the input field slice to the API map slice,
 // preserving order and surfacing the first per-field error.
-func buildAppCardFields(in []AppCardField) ([]map[string]interface{}, error) {
-	out := make([]map[string]interface{}, len(in))
+func buildAppCardFields(in []AppCardField) ([]map[string]any, error) {
+	out := make([]map[string]any, len(in))
 	for i, f := range in {
 		field, err := buildAppCardField(i, f)
 		if err != nil {
@@ -71,11 +71,11 @@ func buildAppCardFields(in []AppCardField) ([]map[string]interface{}, error) {
 
 // buildCreatePosition returns the position payload for an app-card create call,
 // or nil when both coordinates are unset (zero).
-func buildCreatePosition(x, y float64) map[string]interface{} {
+func buildCreatePosition(x, y float64) map[string]any {
 	if x == 0 && y == 0 {
 		return nil
 	}
-	return map[string]interface{}{"x": x, "y": y, "origin": "center"}
+	return map[string]any{"x": x, "y": y, "origin": "center"}
 }
 
 // CreateAppCard creates an app card on a board.
@@ -121,7 +121,7 @@ func (c *Client) CreateAppCard(ctx context.Context, args CreateAppCardArgs) (Cre
 
 // applyAppCardCommonData adds the description, status, and fields keys (when set)
 // to data. Shared between Create and Update which differ only on how title is treated.
-func applyAppCardCommonData(data map[string]interface{}, description, status string, fields []AppCardField) error {
+func applyAppCardCommonData(data map[string]any, description, status string, fields []AppCardField) error {
 	setIfNonEmpty(data, "description", description)
 	setIfNonEmpty(data, "status", status)
 	if len(fields) == 0 {
@@ -137,8 +137,8 @@ func applyAppCardCommonData(data map[string]interface{}, description, status str
 
 // buildCreateAppCardData assembles the "data" object for a CreateAppCard call.
 // Title is mandatory (validated by the caller); other fields are omitted when empty.
-func buildCreateAppCardData(args CreateAppCardArgs) (map[string]interface{}, error) {
-	data := map[string]interface{}{"title": args.Title}
+func buildCreateAppCardData(args CreateAppCardArgs) (map[string]any, error) {
+	data := map[string]any{"title": args.Title}
 	if err := applyAppCardCommonData(data, args.Description, args.Status, args.Fields); err != nil {
 		return nil, err
 	}
@@ -146,20 +146,20 @@ func buildCreateAppCardData(args CreateAppCardArgs) (map[string]interface{}, err
 }
 
 // buildCreateAppCardBody assembles the full POST body for CreateAppCard.
-func buildCreateAppCardBody(args CreateAppCardArgs) (map[string]interface{}, error) {
+func buildCreateAppCardBody(args CreateAppCardArgs) (map[string]any, error) {
 	data, err := buildCreateAppCardData(args)
 	if err != nil {
 		return nil, err
 	}
-	reqBody := map[string]interface{}{"data": data}
+	reqBody := map[string]any{"data": data}
 	if pos := buildCreatePosition(args.X, args.Y); pos != nil {
 		reqBody["position"] = pos
 	}
 	if args.Width > 0 {
-		reqBody["geometry"] = map[string]interface{}{"width": args.Width}
+		reqBody["geometry"] = map[string]any{"width": args.Width}
 	}
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{"id": args.ParentID}
+		reqBody["parent"] = map[string]any{"id": args.ParentID}
 	}
 	return reqBody, nil
 }
@@ -284,8 +284,8 @@ func (c *Client) UpdateAppCard(ctx context.Context, args UpdateAppCardArgs) (Upd
 
 // buildUpdateAppCardData assembles the "data" object for an UpdateAppCard call.
 // All fields are optional; non-empty ones are included.
-func buildUpdateAppCardData(args UpdateAppCardArgs) (map[string]interface{}, error) {
-	data := map[string]interface{}{}
+func buildUpdateAppCardData(args UpdateAppCardArgs) (map[string]any, error) {
+	data := map[string]any{}
 	setIfNonEmpty(data, "title", args.Title)
 	if err := applyAppCardCommonData(data, args.Description, args.Status, args.Fields); err != nil {
 		return nil, err
@@ -295,13 +295,13 @@ func buildUpdateAppCardData(args UpdateAppCardArgs) (map[string]interface{}, err
 
 // buildUpdateAppCardBody assembles the full PATCH body, merging optional data,
 // position, and geometry sections. Returns an empty map when nothing to update.
-func buildUpdateAppCardBody(args UpdateAppCardArgs) (map[string]interface{}, error) {
+func buildUpdateAppCardBody(args UpdateAppCardArgs) (map[string]any, error) {
 	data, err := buildUpdateAppCardData(args)
 	if err != nil {
 		return nil, err
 	}
 
-	reqBody := map[string]interface{}{}
+	reqBody := map[string]any{}
 	if len(data) > 0 {
 		reqBody["data"] = data
 	}
@@ -309,7 +309,7 @@ func buildUpdateAppCardBody(args UpdateAppCardArgs) (map[string]interface{}, err
 		reqBody["position"] = pos
 	}
 	if args.Width != nil {
-		reqBody["geometry"] = map[string]interface{}{"width": *args.Width}
+		reqBody["geometry"] = map[string]any{"width": *args.Width}
 	}
 	return reqBody, nil
 }

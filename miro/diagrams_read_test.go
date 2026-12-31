@@ -20,18 +20,18 @@ func TestListDiagrams_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":         "diagram123",
 					"type":       "diagram",
-					"data":       map[string]interface{}{"title": "Architecture"},
-					"position":   map[string]interface{}{"x": 10.5, "y": 20.5},
-					"geometry":   map[string]interface{}{"width": 1200.0, "height": 700.0},
+					"data":       map[string]any{"title": "Architecture"},
+					"position":   map[string]any{"x": 10.5, "y": 20.5},
+					"geometry":   map[string]any{"width": 1200.0, "height": 700.0},
 					"createdAt":  "2026-05-07T11:14:41Z",
 					"modifiedAt": "2026-05-08T09:00:00Z",
-					"createdBy":  map[string]interface{}{"id": "user1"},
-					"modifiedBy": map[string]interface{}{"id": "user2"},
+					"createdBy":  map[string]any{"id": "user1"},
+					"modifiedBy": map[string]any{"id": "user2"},
 				},
 			},
 			"total":  1,
@@ -69,7 +69,7 @@ func TestListDiagrams_Success(t *testing.T) {
 func TestListDiagrams_Empty(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"data": []map[string]interface{}{}, "total": 0})
+		json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{}, "total": 0})
 	}))
 	defer server.Close()
 
@@ -102,7 +102,7 @@ func TestListDiagrams_LimitClamping(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				gotLimit = r.URL.Query().Get("limit")
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(map[string]interface{}{"data": []map[string]interface{}{}})
+				json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{}})
 			}))
 			defer server.Close()
 
@@ -125,7 +125,7 @@ func TestListDiagrams_Cursor(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotCursor = r.URL.Query().Get("cursor")
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"data": []map[string]interface{}{}})
+		json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{}})
 	}))
 	defer server.Close()
 
@@ -204,17 +204,17 @@ func TestGetDiagram_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":         "diagram123",
 			"type":       "diagram",
-			"data":       map[string]interface{}{"title": "Architecture"},
-			"position":   map[string]interface{}{"x": 1.0, "y": 2.0},
-			"geometry":   map[string]interface{}{"width": 1200.0, "height": 700.0},
-			"parent":     map[string]interface{}{"id": "frame999"},
+			"data":       map[string]any{"title": "Architecture"},
+			"position":   map[string]any{"x": 1.0, "y": 2.0},
+			"geometry":   map[string]any{"width": 1200.0, "height": 700.0},
+			"parent":     map[string]any{"id": "frame999"},
 			"createdAt":  "2026-05-07T11:14:41Z",
 			"modifiedAt": "2026-05-08T09:00:00Z",
-			"createdBy":  map[string]interface{}{"id": "user1"},
-			"modifiedBy": map[string]interface{}{"id": "user2"},
+			"createdBy":  map[string]any{"id": "user1"},
+			"modifiedBy": map[string]any{"id": "user2"},
 		})
 	}))
 	defer server.Close()
@@ -243,7 +243,7 @@ func TestGetDiagram_Success(t *testing.T) {
 func TestGetDiagram_NoParent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "diagram123",
 			"type": "diagram",
 		})

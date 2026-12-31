@@ -4,6 +4,8 @@ package miro
 // Path / Endpoint Helpers
 // =============================================================================
 
+import "strings"
+
 // knownPathSegments are API path segments that should NOT be treated as IDs.
 var knownPathSegments = map[string]bool{
 	"boards": true, "items": true, "sticky_notes": true, "shapes": true,
@@ -97,12 +99,12 @@ func indexOf(s string, substr string) int {
 }
 
 func joinPath(parts []string) string {
-	result := ""
+	var result strings.Builder
 	for i, part := range parts {
 		if i > 0 {
-			result += "/"
+			result.WriteString("/")
 		}
-		result += part
+		result.WriteString(part)
 	}
-	return result
+	return result.String()
 }

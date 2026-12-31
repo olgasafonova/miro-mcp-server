@@ -26,28 +26,28 @@ func (c *Client) CreateCard(ctx context.Context, args CreateCardArgs) (CreateCar
 		width = 320
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"title":       args.Title,
 			"description": args.Description,
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
 		},
-		"geometry": map[string]interface{}{
+		"geometry": map[string]any{
 			"width": width,
 		},
 	}
 
 	if args.DueDate != "" {
-		data := reqBody["data"].(map[string]interface{})
+		data := reqBody["data"].(map[string]any)
 		data["dueDate"] = args.DueDate
 	}
 
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{
+		reqBody["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -75,8 +75,8 @@ func (c *Client) CreateCard(ctx context.Context, args CreateCardArgs) (CreateCar
 
 // buildCardDataSection returns the optional "data" map for a card update.
 // dueDate may be cleared by passing an empty string.
-func buildCardDataSection(args UpdateCardArgs) map[string]interface{} {
-	data := make(map[string]interface{})
+func buildCardDataSection(args UpdateCardArgs) map[string]any {
+	data := make(map[string]any)
 	if args.Title != nil {
 		data["title"] = *args.Title
 	}
@@ -94,8 +94,8 @@ func buildCardDataSection(args UpdateCardArgs) map[string]interface{} {
 }
 
 // buildUpdateCardBody assembles the PATCH body for a card update.
-func buildUpdateCardBody(args UpdateCardArgs) map[string]interface{} {
-	reqBody := make(map[string]interface{})
+func buildUpdateCardBody(args UpdateCardArgs) map[string]any {
+	reqBody := make(map[string]any)
 	if data := buildCardDataSection(args); len(data) > 0 {
 		reqBody["data"] = data
 	}
@@ -103,7 +103,7 @@ func buildUpdateCardBody(args UpdateCardArgs) map[string]interface{} {
 		reqBody["position"] = pos
 	}
 	if args.Width != nil {
-		reqBody["geometry"] = map[string]interface{}{"width": *args.Width}
+		reqBody["geometry"] = map[string]any{"width": *args.Width}
 	}
 	applyParentField(reqBody, args.ParentID)
 	return reqBody

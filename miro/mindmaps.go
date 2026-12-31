@@ -94,9 +94,9 @@ func (c *Client) createdMindmapDirection(ctx context.Context, boardID string, no
 // buildCreateMindmapNodeBody assembles the request body with the nested
 // structure the v2-experimental mindmap API expects
 // (data.nodeView.data.content).
-func buildCreateMindmapNodeBody(args CreateMindmapNodeArgs) map[string]interface{} {
-	nodeView := map[string]interface{}{
-		"data": map[string]interface{}{
+func buildCreateMindmapNodeBody(args CreateMindmapNodeArgs) map[string]any {
+	nodeView := map[string]any{
+		"data": map[string]any{
 			"content": args.Content,
 		},
 	}
@@ -106,16 +106,16 @@ func buildCreateMindmapNodeBody(args CreateMindmapNodeArgs) map[string]interface
 		nodeView["type"] = args.NodeView
 	}
 
-	data := map[string]interface{}{"nodeView": nodeView}
+	data := map[string]any{"nodeView": nodeView}
 	// Validation has already run, so the error is always nil here.
 	if direction, _ := normalizeMindmapDirection(args); direction != "" {
 		data["direction"] = direction
 	}
-	reqBody := map[string]interface{}{"data": data}
+	reqBody := map[string]any{"data": data}
 
 	// Parent is sent for child nodes; root nodes have no parent.
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{
+		reqBody["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -125,7 +125,7 @@ func buildCreateMindmapNodeBody(args CreateMindmapNodeArgs) map[string]interface
 	// it's optional: when supplied, it overrides the API's default
 	// placement-on-top-of-parent so siblings don't all stack at the same point.
 	if shouldSendMindmapPosition(args) {
-		reqBody["position"] = map[string]interface{}{
+		reqBody["position"] = map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",

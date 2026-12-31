@@ -23,9 +23,9 @@ type boardServerSpec struct {
 	wantPath   string
 	wantAuth   string
 	wantQuery  map[string]string
-	wantBody   map[string]interface{}
+	wantBody   map[string]any
 	status     int
-	response   map[string]interface{}
+	response   map[string]any
 }
 
 // newBoardClient starts a fake Miro API described by spec and returns a client
@@ -74,7 +74,7 @@ func (spec boardServerSpec) assertRequestBody(t *testing.T, r *http.Request) {
 	if spec.wantBody == nil {
 		return
 	}
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		t.Errorf("failed to decode request: %v", err)
 		return
@@ -86,7 +86,7 @@ func (spec boardServerSpec) assertRequestBody(t *testing.T, r *http.Request) {
 	}
 }
 
-func writeBoardJSON(w http.ResponseWriter, status int, response map[string]interface{}) {
+func writeBoardJSON(w http.ResponseWriter, status int, response map[string]any) {
 	w.Header().Set("Content-Type", "application/json")
 	if status == 0 {
 		status = http.StatusOK
@@ -101,29 +101,29 @@ func writeBoardJSON(w http.ResponseWriter, status int, response map[string]inter
 }
 
 // boardsData wraps a set of board objects in the list response envelope.
-func boardsData(boards ...map[string]interface{}) map[string]interface{} {
-	return map[string]interface{}{"data": boards}
+func boardsData(boards ...map[string]any) map[string]any {
+	return map[string]any{"data": boards}
 }
 
 // typedItems builds one board item per type, with sequential IDs.
-func typedItems(types ...string) []map[string]interface{} {
-	items := make([]map[string]interface{}, len(types))
+func typedItems(types ...string) []map[string]any {
+	items := make([]map[string]any, len(types))
 	for i, itemType := range types {
-		items[i] = map[string]interface{}{"id": fmt.Sprintf("item%d", i+1), "type": itemType}
+		items[i] = map[string]any{"id": fmt.Sprintf("item%d", i+1), "type": itemType}
 	}
 	return items
 }
 
 // newBoardSummaryClient starts a fake API serving a fixed board plus the given
 // items on the /items endpoint, for GetBoardSummary tests.
-func newBoardSummaryClient(t *testing.T, items []map[string]interface{}) *Client {
+func newBoardSummaryClient(t *testing.T, items []map[string]any) *Client {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/items") {
-			writeBoardJSON(w, 0, map[string]interface{}{"data": items})
+			writeBoardJSON(w, 0, map[string]any{"data": items})
 			return
 		}
-		writeBoardJSON(w, 0, map[string]interface{}{
+		writeBoardJSON(w, 0, map[string]any{
 			"id":          "board123",
 			"name":        "Test Board",
 			"description": "A test board",
@@ -142,8 +142,8 @@ func TestListBoards_Success(t *testing.T) {
 		wantMethod: http.MethodGet,
 		wantPath:   "/boards",
 		wantAuth:   "Bearer test-token",
-		response: map[string]interface{}{
-			"data": []map[string]interface{}{
+		response: map[string]any{
+			"data": []map[string]any{
 				{"id": "board1", "name": "Design Sprint", "viewLink": "https://miro.com/board1"},
 				{"id": "board2", "name": "Retro", "viewLink": "https://miro.com/board2"},
 			},
@@ -168,7 +168,7 @@ func TestListBoards_Success(t *testing.T) {
 func TestListBoards_APIError(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		status: http.StatusUnauthorized,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"code":    "unauthorized",
 			"message": "Invalid access token",
 		},
@@ -196,7 +196,7 @@ func TestListBoards_APIError(t *testing.T) {
 func TestListBoards_WithQueryAndTeamID(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantQuery: map[string]string{"query": "design", "team_id": "team123"},
-		response:  boardsData(map[string]interface{}{"id": "board1", "name": "Design Board"}),
+		response:  boardsData(map[string]any{"id": "board1", "name": "Design Board"}),
 	})
 
 	_, err := client.ListBoards(context.Background(), ListBoardsArgs{
@@ -225,7 +225,7 @@ func TestListBoards_WithOffset(t *testing.T) {
 func TestGetBoard_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantPath: "/boards/board123",
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":          "board123",
 			"name":        "Test Board",
 			"description": "A test board",
@@ -249,7 +249,7 @@ func TestGetBoard_Success(t *testing.T) {
 func TestGetBoard_NotFound(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		status: http.StatusNotFound,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"code":    "not_found",
 			"message": "Board not found",
 		},
@@ -270,7 +270,7 @@ func TestGetBoard_Caching(t *testing.T) {
 	callCount := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		callCount++
-		writeBoardJSON(w, 0, map[string]interface{}{
+		writeBoardJSON(w, 0, map[string]any{
 			"id":   "board123",
 			"name": "Cached Board",
 		})
@@ -301,9 +301,9 @@ func TestCreateBoard_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantMethod: http.MethodPost,
 		wantPath:   "/boards",
-		wantBody:   map[string]interface{}{"name": "New Board"},
+		wantBody:   map[string]any{"name": "New Board"},
 		status:     http.StatusCreated,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":       "new-board-id",
 			"name":     "New Board",
 			"viewLink": "https://miro.com/new-board-id",
@@ -332,7 +332,7 @@ func TestCopyBoard_Success(t *testing.T) {
 		wantPath:   "/boards",
 		wantQuery:  map[string]string{"copy_from": "board123"},
 		status:     http.StatusCreated,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":       "newboard456",
 			"name":     "Copied Board",
 			"viewLink": "https://miro.com/newboard456",
@@ -378,7 +378,7 @@ func TestDeleteBoard_Success(t *testing.T) {
 func TestDeleteBoard_APIError(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		status: http.StatusForbidden,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"status":  403,
 			"message": "Access denied",
 		},
@@ -398,8 +398,8 @@ func TestUpdateBoard_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantMethod: http.MethodPatch,
 		wantPath:   "/boards/board123",
-		wantBody:   map[string]interface{}{"name": "Updated Board Name"},
-		response: map[string]interface{}{
+		wantBody:   map[string]any{"name": "Updated Board Name"},
+		response: map[string]any{
 			"id":          "board123",
 			"name":        "Updated Board Name",
 			"description": "Updated description",
@@ -437,9 +437,9 @@ func createBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "create with all options",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"description": "Full description", "teamId": "team123"},
+				wantBody: map[string]any{"description": "Full description", "teamId": "team123"},
 				status:   http.StatusCreated,
-				response: map[string]interface{}{"id": "full-board", "name": "Full Board", "viewLink": "https://miro.com/full-board"},
+				response: map[string]any{"id": "full-board", "name": "Full Board", "viewLink": "https://miro.com/full-board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CreateBoard(ctx, CreateBoardArgs{Name: "Full Board", Description: "Full description", TeamID: "team123"})
@@ -450,8 +450,8 @@ func createBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "create with description",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"name": "New Board", "description": "Board description"},
-				response: map[string]interface{}{"id": "newboard123", "name": "New Board"},
+				wantBody: map[string]any{"name": "New Board", "description": "Board description"},
+				response: map[string]any{"id": "newboard123", "name": "New Board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CreateBoard(ctx, CreateBoardArgs{Name: "New Board", Description: "Board description"})
@@ -462,8 +462,8 @@ func createBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "create with team ID",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"name": "New Board", "teamId": "team456"},
-				response: map[string]interface{}{"id": "newboard123", "name": "New Board"},
+				wantBody: map[string]any{"name": "New Board", "teamId": "team456"},
+				response: map[string]any{"id": "newboard123", "name": "New Board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CreateBoard(ctx, CreateBoardArgs{Name: "New Board", TeamID: "team456"})
@@ -481,8 +481,8 @@ func copyBoardBodyCases(ctx context.Context) []boardBodyCase {
 			spec: boardServerSpec{
 				wantMethod: http.MethodPut,
 				wantQuery:  map[string]string{"copy_from": "source-board"},
-				wantBody:   map[string]interface{}{"name": "Copy Name", "description": "Copy Desc", "teamId": "team456"},
-				response:   map[string]interface{}{"id": "copied-board", "name": "Copy Name", "viewLink": "https://miro.com/copied-board"},
+				wantBody:   map[string]any{"name": "Copy Name", "description": "Copy Desc", "teamId": "team456"},
+				response:   map[string]any{"id": "copied-board", "name": "Copy Name", "viewLink": "https://miro.com/copied-board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CopyBoard(ctx, CopyBoardArgs{BoardID: "source-board", Name: "Copy Name", Description: "Copy Desc", TeamID: "team456"})
@@ -493,8 +493,8 @@ func copyBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "copy with name and description",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"name": "Copy of Board", "description": "Copied board"},
-				response: map[string]interface{}{"id": "copyboard123", "name": "Copy of Board"},
+				wantBody: map[string]any{"name": "Copy of Board", "description": "Copied board"},
+				response: map[string]any{"id": "copyboard123", "name": "Copy of Board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CopyBoard(ctx, CopyBoardArgs{BoardID: "board123", Name: "Copy of Board", Description: "Copied board"})
@@ -505,8 +505,8 @@ func copyBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "copy with description",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"description": "Copied board description"},
-				response: map[string]interface{}{"id": "copied123", "name": "Board Copy"},
+				wantBody: map[string]any{"description": "Copied board description"},
+				response: map[string]any{"id": "copied123", "name": "Board Copy"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CopyBoard(ctx, CopyBoardArgs{BoardID: "original123", Name: "Board Copy", Description: "Copied board description"})
@@ -517,8 +517,8 @@ func copyBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "copy with team ID",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"teamId": "team789"},
-				response: map[string]interface{}{"id": "copied456", "name": "Copied Board"},
+				wantBody: map[string]any{"teamId": "team789"},
+				response: map[string]any{"id": "copied456", "name": "Copied Board"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.CopyBoard(ctx, CopyBoardArgs{BoardID: "original123", TeamID: "team789"})
@@ -534,8 +534,8 @@ func updateBoardBodyCases(ctx context.Context) []boardBodyCase {
 		{
 			name: "update with both name and description",
 			spec: boardServerSpec{
-				wantBody: map[string]interface{}{"name": "Updated Name", "description": "Updated Description"},
-				response: map[string]interface{}{"id": "board123", "name": "Updated Name", "description": "Updated Description"},
+				wantBody: map[string]any{"name": "Updated Name", "description": "Updated Description"},
+				response: map[string]any{"id": "board123", "name": "Updated Name", "description": "Updated Description"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.UpdateBoard(ctx, UpdateBoardArgs{BoardID: "board123", Name: "Updated Name", Description: "Updated Description"})
@@ -620,18 +620,18 @@ func TestBoards_ValidationErrors(t *testing.T) {
 
 func TestSearchBoard_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
-		response: map[string]interface{}{
-			"data": []map[string]interface{}{
+		response: map[string]any{
+			"data": []map[string]any{
 				{
 					"id":       "item1",
 					"type":     "sticky_note",
-					"position": map[string]interface{}{"x": 100.0, "y": 200.0},
-					"data":     map[string]interface{}{"content": "This is a test sticky note"},
+					"position": map[string]any{"x": 100.0, "y": 200.0},
+					"data":     map[string]any{"content": "This is a test sticky note"},
 				},
 				{
 					"id":   "item2",
 					"type": "text",
-					"data": map[string]interface{}{"content": "Another item without test"},
+					"data": map[string]any{"content": "Another item without test"},
 				},
 			},
 		},
@@ -656,7 +656,7 @@ func TestSearchBoard_Success(t *testing.T) {
 func TestFindBoardByName_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantQuery: map[string]string{"query": "Design Sprint"},
-		response: boardsData(map[string]interface{}{
+		response: boardsData(map[string]any{
 			"id":       "board123",
 			"name":     "Design Sprint",
 			"viewLink": "https://miro.com/board123",
@@ -699,13 +699,13 @@ func TestFindBoardByName_MatchPriority(t *testing.T) {
 	tests := []struct {
 		name   string
 		query  string
-		boards []map[string]interface{}
+		boards []map[string]any
 		wantID string
 	}{
 		{
 			name:  "starts-with match",
 			query: "Sprint",
-			boards: []map[string]interface{}{
+			boards: []map[string]any{
 				{"id": "board2", "name": "Something else", "viewLink": "https://miro.com/board2"},
 				{"id": "board1", "name": "Sprint Planning Q1", "viewLink": "https://miro.com/board1"},
 			},
@@ -714,7 +714,7 @@ func TestFindBoardByName_MatchPriority(t *testing.T) {
 		{
 			name:  "contains match",
 			query: "Sprint",
-			boards: []map[string]interface{}{
+			boards: []map[string]any{
 				{"id": "board2", "name": "Other board", "viewLink": "https://miro.com/board2"},
 				{"id": "board1", "name": "Q1 Sprint Review", "viewLink": "https://miro.com/board1"},
 			},
@@ -723,7 +723,7 @@ func TestFindBoardByName_MatchPriority(t *testing.T) {
 		{
 			name:  "fallback to first board",
 			query: "Something completely different",
-			boards: []map[string]interface{}{
+			boards: []map[string]any{
 				{"id": "board1", "name": "Random Board ABC", "viewLink": "https://miro.com/board1"},
 				{"id": "board2", "name": "Another Board XYZ", "viewLink": "https://miro.com/board2"},
 			},
@@ -786,7 +786,7 @@ func TestGetBoardSummary_WithManyItemTypes(t *testing.T) {
 func TestGetBoardSummary_GetBoardError(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		status: http.StatusNotFound,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"status":  404,
 			"message": "Board not found",
 		},
@@ -806,7 +806,7 @@ func TestShareBoard_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
 		wantMethod: http.MethodPost,
 		wantPath:   "/boards/board123/members",
-		wantBody:   map[string]interface{}{"role": "editor"},
+		wantBody:   map[string]any{"role": "editor"},
 		status:     http.StatusNoContent,
 	})
 
@@ -832,7 +832,7 @@ func TestShareBoard_Success(t *testing.T) {
 
 func TestShareBoard_DefaultRole(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
-		wantBody: map[string]interface{}{"role": "viewer"},
+		wantBody: map[string]any{"role": "viewer"},
 		status:   http.StatusNoContent,
 	})
 
@@ -851,10 +851,10 @@ func TestShareBoard_DefaultRole(t *testing.T) {
 
 func TestGetBoardPicture_Success(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "board123",
 			"name": "Test Board",
-			"picture": map[string]interface{}{
+			"picture": map[string]any{
 				"imageURL": "https://miro-media.com/board123/preview.png",
 			},
 		},
@@ -874,7 +874,7 @@ func TestGetBoardPicture_Success(t *testing.T) {
 
 func TestGetBoardPicture_NoPicture(t *testing.T) {
 	client := newBoardClient(t, boardServerSpec{
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "board123",
 			"name": "Test Board",
 		},
@@ -914,7 +914,7 @@ func TestValidateToken_NoBoards(t *testing.T) {
 func TestListTags_EmptyBoard(t *testing.T) {
 	// Tests the empty board message branch
 	client := newBoardClient(t, boardServerSpec{
-		response: map[string]interface{}{"data": []interface{}{}},
+		response: map[string]any{"data": []any{}},
 	})
 
 	result, err := client.ListTags(context.Background(), ListTagsArgs{

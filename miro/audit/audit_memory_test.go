@@ -13,7 +13,7 @@ func newMemoryTestLogger(maxSize int) *MemoryLogger {
 
 // logMemoryEvents logs count sequential events with the given ID prefix.
 func logMemoryEvents(logger *MemoryLogger, prefix string, count int) {
-	for i := 0; i < count; i++ {
+	for i := range count {
 		logger.Log(context.Background(), Event{
 			ID:        prefix + string(rune('0'+i)),
 			Timestamp: time.Now().Add(time.Duration(i) * time.Second),
@@ -290,7 +290,7 @@ func TestNewMemoryLogger_DefaultMaxSize(t *testing.T) {
 	logger := newMemoryTestLogger(0)
 
 	// Verify we can log at least 1000 events without error
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		logger.Log(context.Background(), Event{ID: "default-" + string(rune(i)), Tool: "test"})
 	}
 
@@ -309,7 +309,7 @@ func TestMemoryLogger_SanitizeInputOnLog(t *testing.T) {
 		ID:        "sanitize-mem-test",
 		Tool:      "test",
 		Timestamp: time.Now(),
-		Input: map[string]interface{}{
+		Input: map[string]any{
 			"board_id": "abc123",
 			"secret":   "secret123",
 		},

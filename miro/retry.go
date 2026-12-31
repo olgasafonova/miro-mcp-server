@@ -90,9 +90,6 @@ func calculateRetryDelay(attempt int, retryAfter time.Duration) time.Duration {
 		return retryAfter
 	}
 	// Exponential backoff: 1s, 2s, 4s, capped at MaxRetryDelay
-	delay := BaseRetryDelay * time.Duration(1<<uint(attempt))
-	if delay > MaxRetryDelay {
-		delay = MaxRetryDelay
-	}
+	delay := min(BaseRetryDelay*time.Duration(1<<uint(attempt)), MaxRetryDelay)
 	return delay
 }

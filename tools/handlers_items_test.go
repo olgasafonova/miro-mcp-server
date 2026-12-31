@@ -86,7 +86,7 @@ func TestUpdateItemHandler(t *testing.T) {
 	result, err := (&MockClient{}).UpdateItem(context.Background(), miro.UpdateItemArgs{
 		BoardID: "board123",
 		ItemID:  "item456",
-		Content: strPtr("Updated content"),
+		Content: new("Updated content"),
 	})
 	mustSucceed(t, err)
 	if !result.Success {

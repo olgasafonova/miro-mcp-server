@@ -112,7 +112,7 @@ func TestFileLogger_WithBuffer(t *testing.T) {
 	defer logger.Close()
 
 	// Log 2 events (less than buffer size)
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		logger.Log(context.Background(), Event{ID: "buf-" + string(rune('0'+i)), Tool: "test"})
 	}
 
@@ -257,7 +257,7 @@ func TestFileLogger_QueryWithOffset(t *testing.T) {
 	defer logger.Close()
 
 	// Log 5 events
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		logger.Log(context.Background(), Event{
 			ID:        "offset-" + string(rune('0'+i)),
 			Tool:      "test",
@@ -284,7 +284,7 @@ func TestFileLogger_ReadEventsContextCancellation(t *testing.T) {
 	defer logger.Close()
 
 	// Log many events
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		logger.Log(context.Background(), Event{
 			ID:        "ctx-" + string(rune(i)),
 			Tool:      "test",
@@ -316,7 +316,7 @@ func TestFileLogger_SanitizeInputOnLog(t *testing.T) {
 		ID:        "sanitize-test",
 		Tool:      "test",
 		Timestamp: time.Now(),
-		Input: map[string]interface{}{
+		Input: map[string]any{
 			"board_id":     "abc123",
 			"access_token": "secret123",
 		},
@@ -373,7 +373,7 @@ func TestFileLogger_FlushLockedWithError(t *testing.T) {
 	logger := newFileTestLogger(t, config)
 
 	// Log some events to fill buffer
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		logger.Log(context.Background(), Event{
 			ID:        "flush-err-" + string(rune('0'+i)),
 			Tool:      "test",

@@ -126,7 +126,7 @@ func TestTrimSpace(t *testing.T) {
 func TestGetColumnColor(t *testing.T) {
 	// Test cycling through colors
 	colors := []string{"gray", "blue", "yellow", "green", "pink", "orange", "cyan"}
-	for i := 0; i < 14; i++ {
+	for i := range 14 {
 		expected := colors[i%len(colors)]
 		result := getColumnColor(i)
 		if result != expected {

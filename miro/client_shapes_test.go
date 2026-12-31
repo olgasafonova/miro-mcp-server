@@ -15,15 +15,15 @@ func TestCreateShape_Success(t *testing.T) {
 			t.Errorf("request = %q, want POST /boards/board123/shapes", got)
 		}
 
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		requireBodyField(t, body, "data.shape", "rectangle")
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id": "shape123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"shape":   "rectangle",
 				"content": "Test shape",
 			},
@@ -87,13 +87,13 @@ func TestCreateShape_ValidationErrors(t *testing.T) {
 }
 
 func TestUpdateShape_Success(t *testing.T) {
-	server := newStickyVerifyServer(t, "PATCH /boards/board123/shapes/shape123", http.StatusOK, map[string]interface{}{
+	server := newStickyVerifyServer(t, "PATCH /boards/board123/shapes/shape123", http.StatusOK, map[string]any{
 		"id": "shape123",
-		"data": map[string]interface{}{
+		"data": map[string]any{
 			"content": "Updated shape",
 			"shape":   "circle",
 		},
-		"style": map[string]interface{}{
+		"style": map[string]any{
 			"fillColor": "#FF0000",
 			"fontColor": "#FFFFFF",
 		},
@@ -104,9 +104,9 @@ func TestUpdateShape_Success(t *testing.T) {
 	result, err := client.UpdateShape(context.Background(), UpdateShapeArgs{
 		BoardID:   "board123",
 		ItemID:    "shape123",
-		Content:   strPtr("Updated shape"),
-		ShapeType: strPtr("circle"),
-		Color:     strPtr("#FF0000"),
+		Content:   new("Updated shape"),
+		ShapeType: new("circle"),
+		Color:     new("#FF0000"),
 	})
 
 	if err != nil {
@@ -138,7 +138,7 @@ func TestUpdateShape_NoChanges(t *testing.T) {
 
 func TestUpdateShape_WithAllFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 
 		requireBodyField(t, body, "data.content", "New shape content")
@@ -152,9 +152,9 @@ func TestUpdateShape_WithAllFields(t *testing.T) {
 		requireBodyField(t, body, "parent.id", "frame-xyz")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "shape123",
-			"data": map[string]interface{}{"content": "New shape content", "shape": "circle"},
+			"data": map[string]any{"content": "New shape content", "shape": "circle"},
 		})
 	}))
 	defer server.Close()
@@ -243,16 +243,16 @@ func TestShape_TextAlignSentToAPI(t *testing.T) {
 				if r.Method != tt.wantMethod {
 					t.Errorf("expected %s, got %s", tt.wantMethod, r.Method)
 				}
-				var body map[string]interface{}
+				var body map[string]any
 				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 					t.Fatalf("decode body: %v", err)
 				}
 				requireBodyField(t, body, "style.textAlign", tt.wantAlign)
 				requireBodyField(t, body, "style.textAlignVertical", tt.wantVertical)
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				_ = json.NewEncoder(w).Encode(map[string]any{
 					"id":   "shape123",
-					"data": map[string]interface{}{"shape": "triangle", "content": "Aligned"},
+					"data": map[string]any{"shape": "triangle", "content": "Aligned"},
 				})
 			}))
 			defer server.Close()
@@ -266,27 +266,27 @@ func TestShape_TextAlignSentToAPI(t *testing.T) {
 
 // newShapeStyleClient starts a fake Miro API that keeps the style block of
 // each shape body it receives, from the single and the bulk endpoint alike.
-func newShapeStyleClient(t *testing.T, styles *[]map[string]interface{}) *Client {
+func newShapeStyleClient(t *testing.T, styles *[]map[string]any) *Client {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isBulk := strings.HasSuffix(r.URL.Path, "/items/bulk")
-		var sent []map[string]interface{}
+		var sent []map[string]any
 		var err error
 		if isBulk {
 			err = json.NewDecoder(r.Body).Decode(&sent)
 		} else {
-			sent = make([]map[string]interface{}, 1)
+			sent = make([]map[string]any, 1)
 			err = json.NewDecoder(r.Body).Decode(&sent[0])
 		}
 		if err != nil {
 			t.Errorf("decode body: %v", err)
 		}
 		for _, body := range sent {
-			style, _ := body["style"].(map[string]interface{})
+			style, _ := body["style"].(map[string]any)
 			*styles = append(*styles, style)
 		}
 
-		var response interface{} = map[string]interface{}{"id": "shape1"}
+		var response any = map[string]any{"id": "shape1"}
 		if isBulk {
 			response = bulkCreatedResponse("shape1")
 		}
@@ -302,15 +302,15 @@ func newShapeStyleClient(t *testing.T, styles *[]map[string]interface{}) *Client
 type shapeAlignCase struct {
 	name           string
 	call           func(*Client) error
-	wantHorizontal interface{}
-	wantVertical   interface{}
+	wantHorizontal any
+	wantVertical   any
 }
 
 func runShapeAlignCases(t *testing.T, cases []shapeAlignCase) {
 	t.Helper()
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			var styles []map[string]interface{}
+			var styles []map[string]any
 			if err := tt.call(newShapeStyleClient(t, &styles)); err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -416,16 +416,16 @@ func TestBulkUpdate_TypeShapeRoutesToShapesEndpoint(t *testing.T) {
 	var paths []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		paths = append(paths, r.URL.Path)
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode body: %v", err)
 		}
 		// Shape-specific fields must reach the shapes endpoint
 		requireBodyField(t, body, "style.textAlign", "center")
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id":   "shape1",
-			"data": map[string]interface{}{"shape": "triangle", "content": "X"},
+			"data": map[string]any{"shape": "triangle", "content": "X"},
 		})
 	}))
 	defer server.Close()
@@ -463,7 +463,7 @@ func TestBulkCreate_ShapeWithTextStyleFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 
-		var body []map[string]interface{}
+		var body []map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode body: %v", err)
 		}
@@ -483,11 +483,11 @@ func TestBulkCreate_ShapeWithTextStyleFields(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"type": "bulk-list",
-			"data": []map[string]interface{}{{
+			"data": []map[string]any{{
 				"id":   "shape999",
-				"data": map[string]interface{}{"shape": "circle", "content": "Bulk styled"},
+				"data": map[string]any{"shape": "circle", "content": "Bulk styled"},
 			}},
 		})
 	}))

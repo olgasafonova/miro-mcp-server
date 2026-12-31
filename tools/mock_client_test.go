@@ -181,11 +181,11 @@ type MockClient struct {
 // MockCall records a method invocation for verification.
 type MockCall struct {
 	Method string
-	Args   interface{}
+	Args   any
 }
 
 // recordCall tracks method invocations.
-func (m *MockClient) recordCall(method string, args interface{}) {
+func (m *MockClient) recordCall(method string, args any) {
 	m.Calls = append(m.Calls, MockCall{Method: method, Args: args})
 }
 

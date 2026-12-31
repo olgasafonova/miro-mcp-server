@@ -91,19 +91,19 @@ func TestGetItemsByTag_Success(t *testing.T) {
 		gotQuery = r.URL.Query()
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":       "item1",
 					"type":     "sticky_note",
-					"position": map[string]interface{}{"x": 1.0, "y": 2.0},
-					"data":     map[string]interface{}{"content": "tagged one"},
+					"position": map[string]any{"x": 1.0, "y": 2.0},
+					"data":     map[string]any{"content": "tagged one"},
 				},
 				{
 					"id":       "item2",
 					"type":     "shape",
-					"position": map[string]interface{}{"x": 3.0, "y": 4.0},
-					"data":     map[string]interface{}{"content": "tagged two"},
+					"position": map[string]any{"x": 3.0, "y": 4.0},
+					"data":     map[string]any{"content": "tagged two"},
 				},
 			},
 			"size": 2,
@@ -162,8 +162,8 @@ func assertTagItemsRequest(t *testing.T, gotQuery url.Values) {
 func TestGetItemsByTag_HasMoreWhenPageIsFull(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{"id": "item1", "type": "sticky_note"},
 				{"id": "item2", "type": "sticky_note"},
 			},
@@ -189,7 +189,7 @@ func TestGetItemsByTag_HasMoreWhenPageIsFull(t *testing.T) {
 func TestGetItemsByTag_Empty(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{}, "size": 0})
+		json.NewEncoder(w).Encode(map[string]any{"data": []any{}, "size": 0})
 	}))
 	defer server.Close()
 

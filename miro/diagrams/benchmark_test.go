@@ -193,7 +193,7 @@ func generateFlowchart(n int) string {
 	// Create a mix of shapes for realistic parsing
 	shapes := []string{"[%s]", "{%s}", "((%s))", "(%s)", "{{%s}}"}
 
-	for i := 0; i < n; i++ {
+	for i := range n {
 		shape := shapes[i%len(shapes)]
 		label := fmt.Sprintf("Node %d", i)
 		nodeText := fmt.Sprintf(shape, label)
@@ -222,13 +222,13 @@ func generateSequenceDiagram(participants, messages int) string {
 	sb.WriteString("sequenceDiagram\n")
 
 	// Declare participants
-	for i := 0; i < participants; i++ {
+	for i := range participants {
 		sb.WriteString(fmt.Sprintf("    participant P%d as Participant %d\n", i, i))
 	}
 
 	// Generate messages in a round-robin pattern
 	messageTypes := []string{"->>", "-->>", "-)", "-x"}
-	for i := 0; i < messages; i++ {
+	for i := range messages {
 		from := i % participants
 		to := (i + 1) % participants
 		msgType := messageTypes[i%len(messageTypes)]
@@ -243,7 +243,7 @@ func generateTestDiagram(nodes, edges int) *Diagram {
 	diagram := NewDiagram(TypeFlowchart)
 
 	// Create nodes
-	for i := 0; i < nodes; i++ {
+	for i := range nodes {
 		diagram.AddNode(&Node{
 			ID:     fmt.Sprintf("N%d", i),
 			Label:  fmt.Sprintf("Node %d", i),

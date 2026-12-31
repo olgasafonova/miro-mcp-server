@@ -29,7 +29,7 @@ func (c *Client) CreateTag(ctx context.Context, args CreateTagArgs) (CreateTagRe
 		color = "blue"
 	}
 
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"title":     args.Title,
 		"fillColor": normalizeTagColor(color),
 	}
@@ -235,7 +235,7 @@ func (c *Client) UpdateTag(ctx context.Context, args UpdateTagArgs) (UpdateTagRe
 		return UpdateTagResult{}, err
 	}
 
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"title":     title,
 		"fillColor": normalizeTagColor(color),
 	}

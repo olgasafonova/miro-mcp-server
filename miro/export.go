@@ -113,7 +113,7 @@ func (c *Client) CreateExportJob(ctx context.Context, args CreateExportJobArgs) 
 		return CreateExportJobResult{}, err
 	}
 
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"boardIds":    args.BoardIDs,
 		"boardFormat": strings.ToUpper(format),
 	}

@@ -17,7 +17,7 @@ import (
 
 // newStickyVerifyServer asserts each request matches "METHOD /path" and then
 // serves the given JSON response with the given status.
-func newStickyVerifyServer(t *testing.T, wantMethodAndPath string, status int, response map[string]interface{}) *httptest.Server {
+func newStickyVerifyServer(t *testing.T, wantMethodAndPath string, status int, response map[string]any) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Method + " " + r.URL.Path; got != wantMethodAndPath {
@@ -31,10 +31,10 @@ func newStickyVerifyServer(t *testing.T, wantMethodAndPath string, status int, r
 
 // requireBodyField asserts one field of a decoded request body, addressed as
 // "section.field" (e.g. "geometry.width").
-func requireBodyField(t *testing.T, body map[string]interface{}, path string, want interface{}) {
+func requireBodyField(t *testing.T, body map[string]any, path string, want any) {
 	t.Helper()
 	section, field, _ := strings.Cut(path, ".")
-	sec, ok := body[section].(map[string]interface{})
+	sec, ok := body[section].(map[string]any)
 	if !ok {
 		t.Errorf("expected %s in request body", section)
 		return
@@ -141,7 +141,7 @@ func TestStickyColor_FullVersionIsSentAsNamed(t *testing.T) {
 	probe := &bulkProbe{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		probe.record(r)
-		var response interface{} = map[string]interface{}{"id": "sticky1"}
+		var response any = map[string]any{"id": "sticky1"}
 		if strings.HasSuffix(r.URL.Path, "/items/bulk") {
 			response = bulkCreatedResponse("sticky1")
 		}
@@ -191,7 +191,7 @@ func TestSticky_Success(t *testing.T) {
 		name        string
 		wantRequest string
 		status      int
-		response    map[string]interface{}
+		response    map[string]any
 		call        func(*Client) (id, content string, err error)
 		wantID      string
 		wantContent string
@@ -200,10 +200,10 @@ func TestSticky_Success(t *testing.T) {
 			name:        "create sticky",
 			wantRequest: "POST /boards/board123/sticky_notes",
 			status:      http.StatusCreated,
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":    "sticky-id",
-				"data":  map[string]interface{}{"content": "Test sticky"},
-				"style": map[string]interface{}{"fillColor": "light_yellow"},
+				"data":  map[string]any{"content": "Test sticky"},
+				"style": map[string]any{"fillColor": "light_yellow"},
 			},
 			call: func(client *Client) (string, string, error) {
 				result, err := client.CreateSticky(context.Background(), CreateStickyArgs{
@@ -223,17 +223,17 @@ func TestSticky_Success(t *testing.T) {
 			name:        "update sticky",
 			wantRequest: "PATCH /boards/board123/sticky_notes/sticky123",
 			status:      http.StatusOK,
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":    "sticky123",
-				"data":  map[string]interface{}{"content": "Updated content", "shape": "square"},
-				"style": map[string]interface{}{"fillColor": "light_blue"},
+				"data":  map[string]any{"content": "Updated content", "shape": "square"},
+				"style": map[string]any{"fillColor": "light_blue"},
 			},
 			call: func(client *Client) (string, string, error) {
 				result, err := client.UpdateSticky(context.Background(), UpdateStickyArgs{
 					BoardID: "board123",
 					ItemID:  "sticky123",
-					Content: strPtr("Updated content"),
-					Color:   strPtr("blue"),
+					Content: new("Updated content"),
+					Color:   new("blue"),
 				})
 				if err != nil {
 					return "", "", err
@@ -266,17 +266,17 @@ func TestSticky_Success(t *testing.T) {
 
 func TestCreateSticky_WithWidthAndParent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		requireBodyField(t, body, "geometry.width", float64(250))
 		requireBodyField(t, body, "parent.id", "frame-abc")
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id":    "sticky-geo",
-			"data":  map[string]interface{}{"content": "Wide sticky"},
-			"style": map[string]interface{}{"fillColor": "light_yellow"},
+			"data":  map[string]any{"content": "Wide sticky"},
+			"style": map[string]any{"fillColor": "light_yellow"},
 		})
 	}))
 	defer server.Close()
@@ -298,13 +298,13 @@ func TestCreateSticky_WithWidthAndParent(t *testing.T) {
 }
 
 func TestCreateStickyGrid_Success(t *testing.T) {
-	var callCount int64
+	var callCount atomic.Int64
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		count := atomic.AddInt64(&callCount, 1)
+		count := callCount.Add(1)
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id": fmt.Sprintf("sticky%d", count),
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"content": "Test",
 			},
 		})
@@ -391,7 +391,7 @@ func TestSticky_ValidationErrors(t *testing.T) {
 				_, err := client.UpdateSticky(context.Background(), UpdateStickyArgs{
 					BoardID: "",
 					ItemID:  "sticky123",
-					Content: strPtr("test"),
+					Content: new("test"),
 				})
 				return err
 			},
@@ -403,7 +403,7 @@ func TestSticky_ValidationErrors(t *testing.T) {
 				_, err := client.UpdateSticky(context.Background(), UpdateStickyArgs{
 					BoardID: "board123",
 					ItemID:  "",
-					Content: strPtr("test"),
+					Content: new("test"),
 				})
 				return err
 			},
@@ -430,7 +430,7 @@ func TestUpdateSticky_NoChanges(t *testing.T) {
 
 func TestUpdateSticky_WithAllFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 
 		requireBodyField(t, body, "data.content", "Updated content")
@@ -442,10 +442,10 @@ func TestUpdateSticky_WithAllFields(t *testing.T) {
 		requireBodyField(t, body, "parent.id", "frame123")
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id":    "sticky123",
-			"data":  map[string]interface{}{"content": "Updated content", "shape": "circle"},
-			"style": map[string]interface{}{"fillColor": "blue"},
+			"data":  map[string]any{"content": "Updated content", "shape": "circle"},
+			"style": map[string]any{"fillColor": "blue"},
 		})
 	}))
 	defer server.Close()

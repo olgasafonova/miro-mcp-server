@@ -41,12 +41,12 @@ type ConfusionPairSuite struct {
 
 // ArgumentTest represents a single argument correctness test
 type ArgumentTest struct {
-	ID           string                 `json:"id"`
-	Tool         string                 `json:"tool"`
-	Prompt       string                 `json:"prompt"`
-	ExpectedArgs map[string]interface{} `json:"expected_args"`
-	RequiredArgs []string               `json:"required_args"`
-	Category     string                 `json:"category"`
+	ID           string         `json:"id"`
+	Tool         string         `json:"tool"`
+	Prompt       string         `json:"prompt"`
+	ExpectedArgs map[string]any `json:"expected_args"`
+	RequiredArgs []string       `json:"required_args"`
+	Category     string         `json:"category"`
 }
 
 // ArgumentSuite contains all argument correctness tests

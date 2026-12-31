@@ -53,7 +53,7 @@ type Event struct {
 	Action Action `json:"action"`
 
 	// Input contains sanitized input arguments (sensitive data redacted).
-	Input map[string]interface{} `json:"input,omitempty"`
+	Input map[string]any `json:"input,omitempty"`
 
 	// Success indicates whether the operation completed successfully.
 	Success bool `json:"success"`
@@ -195,12 +195,12 @@ var sensitiveFields = map[string]bool{
 }
 
 // SanitizeInput redacts sensitive fields from input arguments.
-func SanitizeInput(input map[string]interface{}) map[string]interface{} {
+func SanitizeInput(input map[string]any) map[string]any {
 	if input == nil {
 		return nil
 	}
 
-	sanitized := make(map[string]interface{}, len(input))
+	sanitized := make(map[string]any, len(input))
 	for key, value := range input {
 		if sensitiveFields[key] {
 			sanitized[key] = "[REDACTED]"

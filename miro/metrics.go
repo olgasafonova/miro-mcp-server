@@ -1,6 +1,7 @@
 package miro
 
 import (
+	"maps"
 	"net/http"
 	"strconv"
 	"sync"
@@ -151,14 +152,10 @@ func (m *MetricsCollector) GetMetrics() MetricsSnapshot {
 
 	// Copy maps
 	requestsByMethod := make(map[string]int64)
-	for k, v := range m.requestsTotal {
-		requestsByMethod[k] = v
-	}
+	maps.Copy(requestsByMethod, m.requestsTotal)
 
 	errorsByType := make(map[string]int64)
-	for k, v := range m.requestErrorsTotal {
-		errorsByType[k] = v
-	}
+	maps.Copy(errorsByType, m.requestErrorsTotal)
 
 	return MetricsSnapshot{
 		TotalRequests:    totalRequests,

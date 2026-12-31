@@ -48,7 +48,7 @@ var SearchToolSpec = ToolSpec{
 	Title:     "Find Miro Tools",
 	Category:  "discovery",
 	ReadOnly:  true,
-	OpenWorld: ptr(false),
+	OpenWorld: new(false),
 	Description: `Find Miro tools by keyword or category. Returns matching tool names + short descriptions. The search covers every tool the server has; a result is callable only when it is also in your tool list.
 
 USE WHEN: you don't know which tool exists for a task, or you want to scope to a category before browsing. Examples: "find tools for stickies", "what can I do with frames?", "show me all destructive tools".

@@ -167,11 +167,11 @@ func (c *Client) UpdateItem(ctx context.Context, args UpdateItemArgs) (UpdateIte
 // buildUpdateItemBody assembles the PATCH body for UpdateItem, including only
 // the fields the caller supplied. Returns an empty map when the caller passed
 // no updatable fields.
-func buildUpdateItemBody(args UpdateItemArgs) (map[string]interface{}, error) {
-	reqBody := make(map[string]interface{})
+func buildUpdateItemBody(args UpdateItemArgs) (map[string]any, error) {
+	reqBody := make(map[string]any)
 
 	if args.Content != nil {
-		reqBody["data"] = map[string]interface{}{"content": *args.Content}
+		reqBody["data"] = map[string]any{"content": *args.Content}
 	}
 	if pos := buildPositionSection(args.X, args.Y); pos != nil {
 		reqBody["position"] = pos
@@ -184,7 +184,7 @@ func buildUpdateItemBody(args UpdateItemArgs) (map[string]interface{}, error) {
 		if err != nil {
 			return nil, fmt.Errorf("color: %w", err)
 		}
-		reqBody["style"] = map[string]interface{}{"fillColor": fillColor}
+		reqBody["style"] = map[string]any{"fillColor": fillColor}
 	}
 	if args.ParentID != nil {
 		// Empty string explicitly nulls parent (removes from frame).
@@ -195,11 +195,11 @@ func buildUpdateItemBody(args UpdateItemArgs) (map[string]interface{}, error) {
 
 // buildUpdateGeometry returns a geometry payload for PATCH-style updates,
 // or nil when both pointers are nil. Either pointer can be set independently.
-func buildUpdateGeometry(width, height *float64) map[string]interface{} {
+func buildUpdateGeometry(width, height *float64) map[string]any {
 	if width == nil && height == nil {
 		return nil
 	}
-	geom := make(map[string]interface{})
+	geom := make(map[string]any)
 	if width != nil {
 		geom["width"] = *width
 	}
@@ -212,11 +212,11 @@ func buildUpdateGeometry(width, height *float64) map[string]interface{} {
 // updateParentPayload returns the parent payload for an item update.
 // An empty parentID maps to nil (removes the item from its parent frame);
 // a non-empty parentID maps to {"id": parentID} (re-parents the item).
-func updateParentPayload(parentID string) interface{} {
+func updateParentPayload(parentID string) any {
 	if parentID == "" {
 		return nil
 	}
-	return map[string]interface{}{"id": parentID}
+	return map[string]any{"id": parentID}
 }
 
 // shouldTryMindmapFallback returns true if the /items/{id} delete error looks

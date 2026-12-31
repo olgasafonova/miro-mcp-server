@@ -27,13 +27,8 @@ func testConfig() *Config {
 	}
 }
 
-// strPtr returns a pointer to the given string.
-func strPtr(s string) *string {
-	return &s
-}
-
 // ptrString returns a pointer to the given string.
-func ptrString(s string) *string { return strPtr(s) }
+func ptrString(s string) *string { return new(s) }
 
 // newTestClientWithServer creates a client pointing to a mock HTTP server.
 func newTestClientWithServer(serverURL string) *Client {
@@ -114,8 +109,8 @@ func TestValidateToken(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		// Return a boards response with owner info
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":   "board123",
 					"name": "Test Board",
@@ -367,16 +362,16 @@ func TestValidateToken_Success(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":   "board123",
 					"name": "Test Board",
-					"owner": map[string]interface{}{
+					"owner": map[string]any{
 						"id":   "owner123",
 						"name": "John Doe",
 					},
-					"team": map[string]interface{}{
+					"team": map[string]any{
 						"id":   "team123",
 						"name": "Test Team",
 					},
@@ -407,7 +402,7 @@ func TestValidateToken_APIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status":  401,
 			"code":    "unauthorized",
 			"message": "Invalid token",

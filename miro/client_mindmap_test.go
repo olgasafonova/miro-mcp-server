@@ -27,31 +27,31 @@ func checkMindmapField[T comparable](t *testing.T, name string, got, want T) {
 }
 
 // mindmapNodeWire builds the wire-format JSON for one mindmap node.
-func mindmapNodeWire(id, content string, isRoot bool, parentID string) map[string]interface{} {
-	node := map[string]interface{}{
+func mindmapNodeWire(id, content string, isRoot bool, parentID string) map[string]any {
+	node := map[string]any{
 		"id": id,
-		"data": map[string]interface{}{
+		"data": map[string]any{
 			"isRoot": isRoot,
-			"nodeView": map[string]interface{}{
-				"data": map[string]interface{}{
+			"nodeView": map[string]any{
+				"data": map[string]any{
 					"content": content,
 				},
 			},
 		},
 	}
 	if parentID != "" {
-		node["parent"] = map[string]interface{}{"id": parentID}
+		node["parent"] = map[string]any{"id": parentID}
 	}
 	return node
 }
 
 // mindmapListPayload builds the wire-format list response for mindmap nodes.
-func mindmapListPayload(cursor string, nodes ...map[string]interface{}) map[string]interface{} {
-	items := make([]interface{}, 0, len(nodes))
+func mindmapListPayload(cursor string, nodes ...map[string]any) map[string]any {
+	items := make([]any, 0, len(nodes))
 	for _, n := range nodes {
 		items = append(items, n)
 	}
-	return map[string]interface{}{
+	return map[string]any{
 		"data":   items,
 		"cursor": cursor,
 	}
@@ -61,9 +61,9 @@ func TestCreateMindmapNode_Success(t *testing.T) {
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkMindmapField(t, "method", r.Method, http.MethodPost)
 		checkMindmapField(t, "path has /mindmap_nodes suffix", strings.HasSuffix(r.URL.Path, "/mindmap_nodes"), true)
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id": "mindmap123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"content": "Root Node",
 			},
 		})
@@ -85,20 +85,20 @@ func TestCreateMindmapNode_Success(t *testing.T) {
 
 func TestCreateMindmapNode_WithParent(t *testing.T) {
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
-		parent, ok := body["parent"].(map[string]interface{})
+		parent, ok := body["parent"].(map[string]any)
 		if !ok {
 			t.Error("expected parent in request body")
 		}
-		checkMindmapField(t, "parent id", parent["id"], interface{}("parent123"))
-		writeJSON(w, map[string]interface{}{
+		checkMindmapField(t, "parent id", parent["id"], any("parent123"))
+		writeJSON(w, map[string]any{
 			"id": "child123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"content": "Child Node",
 			},
-			"parent": map[string]interface{}{
+			"parent": map[string]any{
 				"id": "parent123",
 			},
 		})
@@ -265,22 +265,22 @@ func TestGetMindmapNode_Success(t *testing.T) {
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkMindmapField(t, "method", r.Method, http.MethodGet)
 		checkMindmapField(t, "path contains /mindmap_nodes/", strings.Contains(r.URL.Path, "/mindmap_nodes/"), true)
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id": "node123",
-			"position": map[string]interface{}{
+			"position": map[string]any{
 				"x": 100.0,
 				"y": 200.0,
 			},
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"isRoot": true,
-				"nodeView": map[string]interface{}{
+				"nodeView": map[string]any{
 					"type": "text",
-					"data": map[string]interface{}{
+					"data": map[string]any{
 						"content": "Root Node",
 					},
 				},
 			},
-			"children": []map[string]interface{}{
+			"children": []map[string]any{
 				{"id": "child1"},
 				{"id": "child2"},
 			},
@@ -368,14 +368,14 @@ func TestDeleteMindmapNode_Success(t *testing.T) {
 func TestCreateMindmapNode_WithPosition(t *testing.T) {
 	// Tests CreateMindmapNode with x, y position (root node)
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Root node should have position
 		if _, ok := body["position"]; !ok {
 			t.Error("expected 'position' field for root node")
 		}
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id":   "node123",
 			"type": "mindmap_node",
 		})
@@ -500,28 +500,28 @@ func TestDeleteItem_FallsBackToMindmapNodeOn404(t *testing.T) {
 
 func TestCreateMindmapNode_ChildAcceptsPosition(t *testing.T) {
 	client := newMindmapTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode body: %v", err)
 		}
 		if _, ok := body["parent"]; !ok {
 			t.Error("expected parent in request body for child node")
 		}
-		pos, ok := body["position"].(map[string]interface{})
+		pos, ok := body["position"].(map[string]any)
 		if !ok {
 			t.Fatal("expected position in request body even with parent set")
 		}
-		checkMindmapField(t, "position.x", pos["x"], interface{}(float64(150)))
-		checkMindmapField(t, "position.y", pos["y"], interface{}(float64(250)))
+		checkMindmapField(t, "position.x", pos["x"], any(float64(150)))
+		checkMindmapField(t, "position.y", pos["y"], any(float64(250)))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id": "child123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"isRoot":   false,
-				"nodeView": map[string]interface{}{"data": map[string]interface{}{"content": "Child"}},
+				"nodeView": map[string]any{"data": map[string]any{"content": "Child"}},
 			},
-			"parent": map[string]interface{}{"id": "root123"},
+			"parent": map[string]any{"id": "root123"},
 		})
 	})
 

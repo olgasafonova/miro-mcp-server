@@ -7,7 +7,7 @@ import (
 )
 
 // failUtil reports a mismatch for a utility function result.
-func failUtil(t *testing.T, desc string, got, want interface{}) {
+func failUtil(t *testing.T, desc string, got, want any) {
 	t.Helper()
 	t.Errorf("%s = %v, want %v", desc, got, want)
 }

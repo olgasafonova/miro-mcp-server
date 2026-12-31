@@ -33,25 +33,25 @@ func (b boardContentServer) start() *httptest.Server {
 				b.connectors(w, r)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{}})
+			json.NewEncoder(w).Encode(map[string]any{"data": []any{}})
 		case strings.HasSuffix(r.URL.Path, "/tags"):
 			if b.tags != nil {
 				b.tags(w, r)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{}})
+			json.NewEncoder(w).Encode(map[string]any{"data": []any{}})
 		case strings.HasSuffix(r.URL.Path, "/items"):
 			if b.items != nil {
 				b.items(w, r)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{}, "size": 0})
+			json.NewEncoder(w).Encode(map[string]any{"data": []any{}, "size": 0})
 		default:
 			if b.board != nil {
 				b.board(w, r)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id":       "board123",
 				"name":     "Test Board",
 				"viewLink": "https://miro.com/board123",
@@ -60,17 +60,17 @@ func (b boardContentServer) start() *httptest.Server {
 	}))
 }
 
-func writeJSON(w http.ResponseWriter, v interface{}) {
+func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
 }
 
-func itemJSON(id, itemType, content string, xy [2]float64) map[string]interface{} {
-	return map[string]interface{}{
+func itemJSON(id, itemType, content string, xy [2]float64) map[string]any {
+	return map[string]any{
 		"id":       id,
 		"type":     itemType,
-		"position": map[string]interface{}{"x": xy[0], "y": xy[1]},
-		"data":     map[string]interface{}{"content": content},
+		"position": map[string]any{"x": xy[0], "y": xy[1]},
+		"data":     map[string]any{"content": content},
 	}
 }
 
@@ -91,14 +91,14 @@ func requireStringField(t *testing.T, name, got, want string) {
 }
 
 func TestGetBoardSummary_RecentItemsCappedAtFive(t *testing.T) {
-	var items []map[string]interface{}
-	for i := 0; i < 9; i++ {
+	var items []map[string]any
+	for i := range 9 {
 		items = append(items, itemJSON(fmt.Sprintf("i%d", i), "sticky_note", "x", [2]float64{0, 0}))
 	}
 
 	srv := boardContentServer{
 		items: func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, map[string]interface{}{"data": items, "size": len(items)})
+			writeJSON(w, map[string]any{"data": items, "size": len(items)})
 		},
 	}.start()
 	defer srv.Close()
@@ -132,8 +132,8 @@ func TestGetBoardSummary_ItemsFetchFails(t *testing.T) {
 func TestGetBoardContent_Success(t *testing.T) {
 	srv := boardContentServer{
 		items: func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, map[string]interface{}{
-				"data": []map[string]interface{}{
+			writeJSON(w, map[string]any{
+				"data": []map[string]any{
 					itemJSON("f1", "frame", "Frame One", [2]float64{0, 0}),
 					itemJSON("s1", "sticky_note", "hello", [2]float64{10, 10}),
 				},
@@ -170,8 +170,8 @@ func TestGetBoardContent_Success(t *testing.T) {
 func TestGetBoardContent_WithConnectorsAndTags(t *testing.T) {
 	srv := boardContentServer{
 		items: func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, map[string]interface{}{
-				"data": []map[string]interface{}{
+			writeJSON(w, map[string]any{
+				"data": []map[string]any{
 					itemJSON("s1", "sticky_note", "start", [2]float64{0, 0}),
 					itemJSON("s2", "shape", "end", [2]float64{10, 10}),
 				},
@@ -179,19 +179,19 @@ func TestGetBoardContent_WithConnectorsAndTags(t *testing.T) {
 			})
 		},
 		connectors: func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, map[string]interface{}{
-				"data": []map[string]interface{}{
+			writeJSON(w, map[string]any{
+				"data": []map[string]any{
 					{
 						"id":        "c1",
-						"startItem": map[string]interface{}{"id": "s1"},
-						"endItem":   map[string]interface{}{"id": "s2"},
+						"startItem": map[string]any{"id": "s1"},
+						"endItem":   map[string]any{"id": "s2"},
 					},
 				},
 			})
 		},
 		tags: func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, map[string]interface{}{
-				"data": []map[string]interface{}{
+			writeJSON(w, map[string]any{
+				"data": []map[string]any{
 					{"id": "t1", "title": "Urgent", "fillColor": "red"},
 				},
 			})

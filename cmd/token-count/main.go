@@ -107,7 +107,7 @@ func formatTokens(n int) string {
 func writeRangeBadge(low, high profileMeasurement) (string, error) {
 	label := "MCP context"
 	value := fmt.Sprintf("%s–%s tokens", formatTokens(low.TotalTokens), formatTokens(high.TotalTokens))
-	svg := generateBadge(label, value, badgeValueColor)
+	svg := generateBadge(label, value)
 
 	path := filepath.Join("badges", "mcp-tokens.svg")
 	if err := os.WriteFile(path, []byte(svg), 0600); err != nil {
@@ -150,8 +150,8 @@ func run(stdout, stderr io.Writer) int {
 	return 0
 }
 
-// generateBadge creates a shields.io-style SVG badge with the given value color.
-func generateBadge(label, value, valueColor string) string {
+// generateBadge creates a shields.io-style SVG badge.
+func generateBadge(label, value string) string {
 	// Approximate text widths using Verdana 11px metrics (~6.5px per char).
 	const charWidth = 6.5
 	const padding = 10.0
@@ -187,7 +187,7 @@ func generateBadge(label, value, valueColor string) string {
 		label, value,
 		totalWidth,
 		labelWidth,
-		labelWidth, valueWidth, valueColor,
+		labelWidth, valueWidth, badgeValueColor,
 		totalWidth,
 		labelWidth/2, label,
 		labelWidth/2, label,

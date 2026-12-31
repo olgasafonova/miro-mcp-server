@@ -116,7 +116,7 @@ func buildHTTPMux(opts httpServerOpts) *http.ServeMux {
 	}}
 	mux.Handle(servercard.WellKnownPath, servercard.Handler(opts.card))
 
-	var metricsHandler http.Handler = http.HandlerFunc(opts.metrics.PrometheusHandler())
+	var metricsHandler http.Handler = opts.metrics.PrometheusHandler()
 	var mcpRootHandler http.Handler = wrapNoStore(mcpHandler)
 
 	if opts.bearerToken != "" {

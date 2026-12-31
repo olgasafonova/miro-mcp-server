@@ -6,13 +6,25 @@ run:
 linters:
   default: none
   enable:
+    - bodyclose
+    - dupl
     - errcheck
+    - gocognit
     - govet
     - gosec
     - ineffassign
+    - perfsprint
+    - revive
     - staticcheck
+    - unconvert
+    - unparam
     - unused
+    - wastedassign
   settings:
+    dupl:
+      threshold: 150
+    gocognit:
+      min-complexity: 15
     gosec:
       excludes:
         - G101  # False positives on URL constants and test fixtures
@@ -24,6 +36,19 @@ linters:
         - G115  # Integer overflow: bounded by MaxRetries constant
         - G204  # Subprocess launch for browser open (oauth login flow, user-initiated)
         - G304  # File paths from config/env, not user input
+    perfsprint:  # Only text built with += in a loop
+      integer-format: false
+      error-format: false
+      string-format: false
+      bool-format: false
+      hex-format: false
+      concat-loop: true
+    revive:  # Only the control-flow rules
+      rules:
+        - name: early-return
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: unnecessary-stmt
     staticcheck:
       checks:
         - "all"
@@ -36,7 +61,12 @@ linters:
     rules:
       - path: _test\.go
         linters:
+          - bodyclose
+          - dupl
+          - gocognit
           - gosec
+          - perfsprint
+          - unparam
       # errcheck in tests only. Test setup and teardown deliberately ignore
       # returns (os.Chdir in a defer, priming a mock, discarding a benchmark
       # result), and a failed setup surfaces as a failed assertion anyway.
@@ -59,3 +89,8 @@ linters:
           - gosec
     paths:
       - vendor
+
+issues:
+  uniq-by-line: false
+  max-issues-per-linter: 0
+  max-same-issues: 0

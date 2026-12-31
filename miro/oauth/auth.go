@@ -130,24 +130,22 @@ func (f *AuthFlow) Status(ctx context.Context) (*TokenSet, error) {
 		return nil, fmt.Errorf("failed to load tokens: %w", err)
 	}
 
-	// Check if token needs refresh
-	if tokens.NeedsRefresh() {
-		if tokens.RefreshToken != "" {
-			f.logger.Info("Refreshing expired token...")
-			newTokens, err := f.provider.RefreshToken(ctx, tokens.RefreshToken)
-			if err != nil {
-				return nil, fmt.Errorf("token refresh failed: %w", err)
-			}
-			if err := f.tokenStore.Save(ctx, newTokens); err != nil {
-				f.logger.Warn("Failed to save refreshed tokens", "error", err)
-			}
-			tokens = newTokens
-		} else {
-			return nil, fmt.Errorf("token expired and no refresh token available")
-		}
+	if !tokens.NeedsRefresh() {
+		return tokens, nil
+	}
+	if tokens.RefreshToken == "" {
+		return nil, fmt.Errorf("token expired and no refresh token available")
 	}
 
-	return tokens, nil
+	f.logger.Info("Refreshing expired token...")
+	newTokens, err := f.provider.RefreshToken(ctx, tokens.RefreshToken)
+	if err != nil {
+		return nil, fmt.Errorf("token refresh failed: %w", err)
+	}
+	if err := f.tokenStore.Save(ctx, newTokens); err != nil {
+		f.logger.Warn("Failed to save refreshed tokens", "error", err)
+	}
+	return newTokens, nil
 }
 
 // revokeIfPresent revokes a non-empty token, logging (but not propagating)

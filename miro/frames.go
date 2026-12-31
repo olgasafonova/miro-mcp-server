@@ -211,40 +211,15 @@ func (c *Client) UpdateFrame(ctx context.Context, args UpdateFrameArgs) (UpdateF
 
 // DeleteFrame removes a frame from a board.
 func (c *Client) DeleteFrame(ctx context.Context, args DeleteFrameArgs) (DeleteFrameResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return DeleteFrameResult{}, err
-	}
-	if args.FrameID == "" {
-		return DeleteFrameResult{}, fmt.Errorf("frame_id is required")
-	}
-
-	// Dry-run mode: return preview without deleting
-	if args.DryRun {
-		return DeleteFrameResult{
-			Success: true,
-			ID:      args.FrameID,
-			Message: "[DRY RUN] Would delete frame " + args.FrameID + " from board " + args.BoardID,
-		}, nil
-	}
-
-	path := fmt.Sprintf("/boards/%s/frames/%s", args.BoardID, args.FrameID)
-	_, err := c.request(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		return DeleteFrameResult{
-			Success: false,
-			ID:      args.FrameID,
-			Message: fmt.Sprintf("Failed to delete frame: %v", err),
-		}, err
-	}
-
-	// Invalidate items cache
-	c.cache.InvalidatePrefix("items:" + args.BoardID)
-
-	return DeleteFrameResult{
-		Success: true,
-		ID:      args.FrameID,
-		Message: "Frame deleted successfully",
-	}, nil
+	outcome, err := c.deleteByID(ctx, itemDelete{
+		itemRef:     itemRef{boardID: args.BoardID, collection: "frames", itemID: args.FrameID},
+		idArg:       "frame_id",
+		label:       "Frame",
+		cachePrefix: "items:",
+		dryRun:      args.DryRun,
+		send:        c.request,
+	})
+	return DeleteFrameResult(outcome), err
 }
 
 // GetFrameItems retrieves all items within a specific frame.

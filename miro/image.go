@@ -11,33 +11,44 @@ import (
 // Image Operations - Create, Get, Update
 // =============================================================================
 
+// urlItem is a new board item whose content comes from a URL: an image or a
+// document.
+type urlItem struct {
+	url      string
+	title    string
+	x        float64
+	y        float64
+	width    float64
+	parentID string
+}
+
 // buildCreateURLItemBody assembles the POST body for a URL-backed item create.
 // Images and documents share this exact payload shape: data.url, optional
 // data.title, a centered position, optional geometry.width and optional parent.
-func buildCreateURLItemBody(url, title string, x, y, width float64, parentID string) map[string]interface{} {
+func buildCreateURLItemBody(item urlItem) map[string]interface{} {
 	data := map[string]interface{}{
-		"url": url,
+		"url": item.url,
 	}
-	if title != "" {
-		data["title"] = title
+	if item.title != "" {
+		data["title"] = item.title
 	}
 
 	reqBody := map[string]interface{}{
 		"data": data,
 		"position": map[string]interface{}{
-			"x":      x,
-			"y":      y,
+			"x":      item.x,
+			"y":      item.y,
 			"origin": "center",
 		},
 	}
-	if width > 0 {
+	if item.width > 0 {
 		reqBody["geometry"] = map[string]interface{}{
-			"width": width,
+			"width": item.width,
 		}
 	}
-	if parentID != "" {
+	if item.parentID != "" {
 		reqBody["parent"] = map[string]interface{}{
-			"id": parentID,
+			"id": item.parentID,
 		}
 	}
 	return reqBody
@@ -52,7 +63,7 @@ func (c *Client) CreateImage(ctx context.Context, args CreateImageArgs) (CreateI
 		return CreateImageResult{}, fmt.Errorf("url is required")
 	}
 
-	reqBody := buildCreateURLItemBody(args.URL, args.Title, args.X, args.Y, args.Width, args.ParentID)
+	reqBody := buildCreateURLItemBody(urlItem{url: args.URL, title: args.Title, x: args.X, y: args.Y, width: args.Width, parentID: args.ParentID})
 	respBody, err := c.request(ctx, http.MethodPost, "/boards/"+args.BoardID+"/images", reqBody)
 	if err != nil {
 		return CreateImageResult{}, err
@@ -82,34 +93,7 @@ func (c *Client) CreateImage(ctx context.Context, args CreateImageArgs) (CreateI
 
 // GetImage retrieves details of a specific image item.
 func (c *Client) GetImage(ctx context.Context, args GetImageArgs) (GetImageResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return GetImageResult{}, err
-	}
-	if err := ValidateItemID(args.ItemID); err != nil {
-		return GetImageResult{}, err
-	}
-
-	cacheKey := CacheKeyItem(args.BoardID, args.ItemID)
-	if cached, ok := c.cache.Get(cacheKey); ok {
-		if result, ok := cached.(GetImageResult); ok {
-			return result, nil
-		}
-	}
-
-	respBody, err := c.request(ctx, http.MethodGet, "/boards/"+args.BoardID+"/images/"+args.ItemID, nil)
-	if err != nil {
-		return GetImageResult{}, err
-	}
-
-	var resp imageItemResponse
-	if err := json.Unmarshal(respBody, &resp); err != nil {
-		return GetImageResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	result := imageDetails(resp)
-	c.cache.Set(cacheKey, result, c.cacheConfig.ItemTTL)
-
-	return result, nil
+	return fetchItem(ctx, c, itemRef{boardID: args.BoardID, collection: "images", itemID: args.ItemID}, imageDetails)
 }
 
 // imageItemResponse mirrors the API's image item payload.
@@ -192,24 +176,11 @@ func (c *Client) UpdateImage(ctx context.Context, args UpdateImageArgs) (UpdateI
 		}, nil
 	}
 
-	path := "/boards/" + args.BoardID + "/images/" + args.ItemID
-	respBody, err := c.request(ctx, http.MethodPatch, path, reqBody)
+	ref := itemRef{boardID: args.BoardID, collection: "images", itemID: args.ItemID}
+	resp, err := patchItem[imageItemResponse](ctx, c, ref, reqBody)
 	if err != nil {
 		return UpdateImageResult{}, err
 	}
-
-	var resp struct {
-		ID   string `json:"id"`
-		Data struct {
-			Title    string `json:"title"`
-			ImageURL string `json:"imageUrl"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(respBody, &resp); err != nil {
-		return UpdateImageResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	c.cache.InvalidateItem(args.BoardID, args.ItemID)
 
 	return UpdateImageResult{
 		ID:      resp.ID,

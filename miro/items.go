@@ -97,33 +97,7 @@ func buildListItemsPath(args ListItemsArgs) string {
 
 // GetItem retrieves detailed information about a specific item.
 func (c *Client) GetItem(ctx context.Context, args GetItemArgs) (GetItemResult, error) {
-	if err := ValidateBoardID(args.BoardID); err != nil {
-		return GetItemResult{}, err
-	}
-	if err := ValidateItemID(args.ItemID); err != nil {
-		return GetItemResult{}, err
-	}
-
-	cacheKey := CacheKeyItem(args.BoardID, args.ItemID)
-	if cached, ok := c.cache.Get(cacheKey); ok {
-		if result, ok := cached.(GetItemResult); ok {
-			return result, nil
-		}
-	}
-
-	respBody, err := c.request(ctx, http.MethodGet, "/boards/"+args.BoardID+"/items/"+args.ItemID, nil)
-	if err != nil {
-		return GetItemResult{}, err
-	}
-
-	var item rawItemDetail
-	if err := json.Unmarshal(respBody, &item); err != nil {
-		return GetItemResult{}, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	result := buildGetItemResult(item)
-	c.cache.Set(cacheKey, result, c.cacheConfig.ItemTTL)
-	return result, nil
+	return fetchItem(ctx, c, itemRef{boardID: args.BoardID, collection: "items", itemID: args.ItemID}, buildGetItemResult)
 }
 
 // UpdateItem updates an existing item.

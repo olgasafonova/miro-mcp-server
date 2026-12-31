@@ -20,7 +20,7 @@ func newBoardMembersTestClient(t *testing.T, handler http.HandlerFunc) *Client {
 }
 
 // boardMemberJSONHandler returns a handler that writes the given payload as JSON.
-func boardMemberJSONHandler(payload map[string]interface{}) http.HandlerFunc {
+func boardMemberJSONHandler(payload map[string]any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(payload)
@@ -35,8 +35,8 @@ func TestListBoardMembers_Success(t *testing.T) {
 		if !strings.HasPrefix(r.URL.Path, "/boards/board123/members") {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
-		boardMemberJSONHandler(map[string]interface{}{
-			"data": []map[string]interface{}{
+		boardMemberJSONHandler(map[string]any{
+			"data": []map[string]any{
 				{"id": "user1", "name": "Alice", "role": "owner"},
 				{"id": "user2", "name": "Bob", "role": "editor"},
 			},
@@ -62,18 +62,18 @@ func TestListBoardMembers_Success(t *testing.T) {
 func TestListBoardMembers_Empty(t *testing.T) {
 	tests := []struct {
 		name        string
-		payload     map[string]interface{}
+		payload     map[string]any
 		wantContain string
 		wantExact   string
 	}{
 		{
 			name:        "MissingTotal",
-			payload:     map[string]interface{}{"data": []map[string]interface{}{}},
+			payload:     map[string]any{"data": []map[string]any{}},
 			wantContain: "No members",
 		},
 		{
 			name:      "ZeroTotalZeroOffset",
-			payload:   map[string]interface{}{"data": []interface{}{}, "total": 0, "offset": 0},
+			payload:   map[string]any{"data": []any{}, "total": 0, "offset": 0},
 			wantExact: "No members found on this board",
 		},
 	}
@@ -104,7 +104,7 @@ func TestGetBoardMember_Success(t *testing.T) {
 		if r.URL.Path != "/boards/board123/members/member456" {
 			t.Errorf("expected /boards/board123/members/member456, got %s", r.URL.Path)
 		}
-		boardMemberJSONHandler(map[string]interface{}{
+		boardMemberJSONHandler(map[string]any{
 			"id":    "member456",
 			"name":  "John Doe",
 			"email": "john@example.com",
@@ -163,12 +163,12 @@ func TestUpdateBoardMember_Success(t *testing.T) {
 		if r.URL.Path != "/boards/board123/members/member456" {
 			t.Errorf("expected /boards/board123/members/member456, got %s", r.URL.Path)
 		}
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 		if body["role"] != "editor" {
 			t.Errorf("role = %v, want 'editor'", body["role"])
 		}
-		boardMemberJSONHandler(map[string]interface{}{
+		boardMemberJSONHandler(map[string]any{
 			"id":   "member456",
 			"name": "John Doe",
 			"role": "editor",
@@ -197,13 +197,13 @@ func TestUpdateBoardMember_Success(t *testing.T) {
 func TestBoardMember_EmptyNameEmailFallback(t *testing.T) {
 	tests := []struct {
 		name    string
-		payload map[string]interface{}
+		payload map[string]any
 		email   string
 		call    func(c *Client) (string, error)
 	}{
 		{
 			name: "GetBoardMember",
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id": "member123", "name": "", "email": "test@example.com", "role": "editor",
 			},
 			email: "test@example.com",
@@ -220,7 +220,7 @@ func TestBoardMember_EmptyNameEmailFallback(t *testing.T) {
 		},
 		{
 			name: "UpdateBoardMemberViewer",
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id": "member123", "name": "", "email": "user@example.com", "role": "viewer",
 			},
 			email: "user@example.com",
@@ -238,7 +238,7 @@ func TestBoardMember_EmptyNameEmailFallback(t *testing.T) {
 		},
 		{
 			name: "UpdateBoardMemberEditor",
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id": "member456", "name": "", "email": "user@example.com", "role": "editor",
 			},
 			email: "user@example.com",
@@ -318,16 +318,16 @@ func TestListBoardMembers_WithOffset(t *testing.T) {
 	// Tests the HasMore calculation when offset > 0
 	client := newBoardMembersTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		// Return exactly limit items to trigger HasMore = true
-		members := make([]map[string]interface{}, 50)
-		for i := 0; i < 50; i++ {
-			members[i] = map[string]interface{}{
+		members := make([]map[string]any, 50)
+		for i := range 50 {
+			members[i] = map[string]any{
 				"id":    fmt.Sprintf("member%d", i),
 				"name":  fmt.Sprintf("User %d", i),
 				"email": fmt.Sprintf("user%d@example.com", i),
 				"role":  "viewer",
 			}
 		}
-		boardMemberJSONHandler(map[string]interface{}{
+		boardMemberJSONHandler(map[string]any{
 			"data":   members,
 			"total":  100,
 			"offset": 50, // Non-zero offset indicates more pages

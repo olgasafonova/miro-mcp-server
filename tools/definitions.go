@@ -119,8 +119,3 @@ func (s ToolSpec) openWorld() bool {
 	}
 	return *s.OpenWorld
 }
-
-// ptr is a helper to create a pointer to a value.
-func ptr[T any](v T) *T {
-	return &v
-}

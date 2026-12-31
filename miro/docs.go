@@ -17,15 +17,15 @@ func (c *Client) CreateDocFormat(ctx context.Context, args CreateDocFormatArgs) 
 		return CreateDocFormatResult{}, fmt.Errorf("content is required")
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"contentType": "markdown",
 			"content":     args.Content,
 		},
 	}
 
 	if args.X != 0 || args.Y != 0 {
-		reqBody["position"] = map[string]interface{}{
+		reqBody["position"] = map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
@@ -33,7 +33,7 @@ func (c *Client) CreateDocFormat(ctx context.Context, args CreateDocFormatArgs) 
 	}
 
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{
+		reqBody["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -222,12 +222,12 @@ func (c *Client) recreateDoc(ctx context.Context, args UpdateDocFormatArgs, newC
 		return "", fmt.Errorf("failed to delete original doc: %w", err)
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"contentType": "markdown",
 			"content":     newContent,
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      original.X,
 			"y":      original.Y,
 			"origin": "center",

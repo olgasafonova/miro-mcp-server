@@ -12,11 +12,11 @@ import (
 // fixedSelector gives the same answer to every prompt.
 type fixedSelector struct {
 	tool string
-	args map[string]interface{}
+	args map[string]any
 	err  error
 }
 
-func (s fixedSelector) SelectTool(string) (string, map[string]interface{}, error) {
+func (s fixedSelector) SelectTool(string) (string, map[string]any, error) {
 	return s.tool, s.args, s.err
 }
 
@@ -86,13 +86,13 @@ func TestEvaluateConfusionPairs_WrongToolCountsAgainstBoth(t *testing.T) {
 }
 
 func TestEvaluateArguments_ExplainsEachFailure(t *testing.T) {
-	test := ArgumentTest{ID: "a1", Tool: "miro_get_board", Prompt: "open it", ExpectedArgs: map[string]interface{}{"board_id": "b1"}}
+	test := ArgumentTest{ID: "a1", Tool: "miro_get_board", Prompt: "open it", ExpectedArgs: map[string]any{"board_id": "b1"}}
 	tests := []struct {
 		name     string
 		selector fixedSelector
 		want     []string
 	}{
-		{"wrong value", fixedSelector{tool: "miro_get_board", args: map[string]interface{}{"board_id": "b2"}},
+		{"wrong value", fixedSelector{tool: "miro_get_board", args: map[string]any{"board_id": "b2"}},
 			[]string{"[a1] open it: board_id: expected b1, got b2"}},
 		{"value left out", fixedSelector{tool: "miro_get_board"},
 			[]string{"[a1] open it: missing: [board_id]"}},
@@ -113,14 +113,14 @@ func TestEvaluateArguments_ExplainsEachFailure(t *testing.T) {
 
 func TestCompareValues_TypesThatDiffer(t *testing.T) {
 	tests := []struct {
-		expected, actual interface{}
+		expected, actual any
 		want             bool
 	}{
 		{1.5, 1.5, true},
 		{1.5, 2.5, false},
 		{"2", 2.0, false},
-		{[]interface{}{"a"}, []interface{}{"a", "b"}, false},
-		{[]interface{}{"a"}, []interface{}{"b"}, false},
+		{[]any{"a"}, []any{"a", "b"}, false},
+		{[]any{"a"}, []any{"b"}, false},
 	}
 	for _, tt := range tests {
 		if got := compareValues(tt.expected, tt.actual); got != tt.want {

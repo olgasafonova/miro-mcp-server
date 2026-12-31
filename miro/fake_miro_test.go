@@ -98,7 +98,7 @@ func (f *fakeMiro) only(t *testing.T) sentRequest {
 
 // dig follows a dotted path into decoded JSON, or returns nil.
 func dig(v any, path string) any {
-	for _, key := range strings.Split(path, ".") {
+	for key := range strings.SplitSeq(path, ".") {
 		m, ok := v.(map[string]any)
 		if !ok {
 			return nil
@@ -114,5 +114,3 @@ func wantErr(t *testing.T, err error, text string) {
 		t.Errorf("got error %v, want one containing %q", err, text)
 	}
 }
-
-func floatPtr(f float64) *float64 { return &f }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -126,9 +127,7 @@ func (h *HandlerRegistry) buildHandlerMap() map[string]func(*mcp.Server, *mcp.To
 		h.contentHandlers(),
 		h.localHandlers(),
 	} {
-		for k, v := range sub {
-			all[k] = v
-		}
+		maps.Copy(all, sub)
 	}
 	return all
 }
@@ -333,13 +332,13 @@ func (h *HandlerRegistry) buildTool(spec ToolSpec) *mcp.Tool {
 		Title:          spec.Title,
 		ReadOnlyHint:   spec.ReadOnly,
 		IdempotentHint: spec.Idempotent,
-		OpenWorldHint:  ptr(spec.openWorld()),
+		OpenWorldHint:  new(spec.openWorld()),
 	}
 	// destructiveHint is meaningful only for tools that modify state. Emit
 	// the real value, including false: an omitted hint means true per the
 	// MCP spec, which would mark every additive tool as destructive.
 	if !spec.ReadOnly {
-		annotations.DestructiveHint = ptr(spec.Destructive)
+		annotations.DestructiveHint = new(spec.Destructive)
 	}
 
 	return &mcp.Tool{

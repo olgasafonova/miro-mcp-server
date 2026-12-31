@@ -203,7 +203,7 @@ func hasSpanForMethod(spans tracetest.SpanStubs, method string) bool {
 func extractTTLMs(t *testing.T, raw string) int {
 	t.Helper()
 
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimPrefix(strings.TrimSpace(line), "data: ")
 		if !strings.HasPrefix(line, "{") {
 			continue

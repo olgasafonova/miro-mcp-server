@@ -30,8 +30,8 @@ func checkConnectorField[T comparable](t *testing.T, name string, got, want T) {
 // the canned response, and a closure running the call plus result assertions.
 type connectorOpCase struct {
 	name     string
-	payload  map[string]interface{} // nil means a 204 No Content response
-	status   int                    // optional explicit status before payload
+	payload  map[string]any // nil means a 204 No Content response
+	status   int            // optional explicit status before payload
 	checkReq func(t *testing.T, r *http.Request)
 	call     func(t *testing.T, client *Client) error
 }
@@ -77,7 +77,7 @@ func TestListConnectors_LimitBoundaries(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 				checkConnectorField(t, "limit", r.URL.Query().Get("limit"), tt.expectLimit)
-				writeJSON(w, map[string]interface{}{"data": []interface{}{}})
+				writeJSON(w, map[string]any{"data": []any{}})
 			})
 
 			_, err := client.ListConnectors(context.Background(), ListConnectorsArgs{
@@ -165,10 +165,10 @@ func TestConnectorWriteOps_Success(t *testing.T) {
 		{
 			name:   "create",
 			status: http.StatusCreated,
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id":        "connector123",
-				"startItem": map[string]interface{}{"id": "item1"},
-				"endItem":   map[string]interface{}{"id": "item2"},
+				"startItem": map[string]any{"id": "item1"},
+				"endItem":   map[string]any{"id": "item2"},
 			},
 			checkReq: func(t *testing.T, r *http.Request) {
 				checkConnectorField(t, "method", r.Method, http.MethodPost)
@@ -184,9 +184,9 @@ func TestConnectorWriteOps_Success(t *testing.T) {
 		},
 		{
 			name: "update caption",
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id":       "conn123",
-				"captions": []map[string]interface{}{{"content": "Updated Caption"}},
+				"captions": []map[string]any{{"content": "Updated Caption"}},
 			},
 			checkReq: func(t *testing.T, r *http.Request) {
 				checkConnectorField(t, "method", r.Method, http.MethodPatch)
@@ -237,12 +237,12 @@ func TestConnectorReadOps_Success(t *testing.T) {
 	runConnectorOpCases(t, []connectorOpCase{
 		{
 			name: "list",
-			payload: map[string]interface{}{
-				"data": []map[string]interface{}{
+			payload: map[string]any{
+				"data": []map[string]any{
 					{
 						"id":        "conn1",
-						"startItem": map[string]interface{}{"id": "item1"},
-						"endItem":   map[string]interface{}{"id": "item2"},
+						"startItem": map[string]any{"id": "item1"},
+						"endItem":   map[string]any{"id": "item2"},
 					},
 				},
 				"size": 1,
@@ -262,11 +262,11 @@ func TestConnectorReadOps_Success(t *testing.T) {
 		},
 		{
 			name: "get",
-			payload: map[string]interface{}{
+			payload: map[string]any{
 				"id":        "conn456",
-				"startItem": map[string]interface{}{"id": "start123", "position": map[string]interface{}{"x": "100%", "y": "50%"}},
-				"endItem":   map[string]interface{}{"id": "end456", "position": map[string]interface{}{"x": "0%", "y": "50%"}},
-				"style":     map[string]interface{}{"strokeColor": "#000000", "strokeWidth": "2.0"},
+				"startItem": map[string]any{"id": "start123", "position": map[string]any{"x": "100%", "y": "50%"}},
+				"endItem":   map[string]any{"id": "end456", "position": map[string]any{"x": "0%", "y": "50%"}},
+				"style":     map[string]any{"strokeColor": "#000000", "strokeWidth": "2.0"},
 			},
 			checkReq: func(t *testing.T, r *http.Request) {
 				checkConnectorField(t, "method", r.Method, http.MethodGet)
@@ -286,17 +286,17 @@ func TestConnectorReadOps_Success(t *testing.T) {
 
 func TestGetConnector_WithAllDetails(t *testing.T) {
 	client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id":        "conn456",
 			"shape":     "elbowed",
-			"startItem": map[string]interface{}{"id": "start123", "position": map[string]interface{}{"x": "100%", "y": "50%"}},
-			"endItem":   map[string]interface{}{"id": "end456", "position": map[string]interface{}{"x": "0%", "y": "50%"}},
-			"style": map[string]interface{}{
+			"startItem": map[string]any{"id": "start123", "position": map[string]any{"x": "100%", "y": "50%"}},
+			"endItem":   map[string]any{"id": "end456", "position": map[string]any{"x": "0%", "y": "50%"}},
+			"style": map[string]any{
 				"startStrokeCap": "arrow",
 				"endStrokeCap":   "stealth",
 				"color":          "#FF0000",
 			},
-			"captions": []map[string]interface{}{
+			"captions": []map[string]any{
 				{"content": "Label text"},
 			},
 			"createdAt":  "2024-01-15T10:00:00Z",
@@ -326,11 +326,11 @@ func TestGetConnector_WithAllDetails(t *testing.T) {
 
 func TestUpdateConnector_WithStyle(t *testing.T) {
 	client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 		// Verify shape (style) field
-		checkConnectorField(t, "shape", body["shape"], interface{}("curved"))
-		writeJSON(w, map[string]interface{}{"id": "conn123"})
+		checkConnectorField(t, "shape", body["shape"], any("curved"))
+		writeJSON(w, map[string]any{"id": "conn123"})
 	})
 
 	result, err := client.UpdateConnector(context.Background(), UpdateConnectorArgs{
@@ -347,17 +347,17 @@ func TestUpdateConnector_WithStyle(t *testing.T) {
 
 func TestUpdateConnector_WithCapsAndColor(t *testing.T) {
 	client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 		// Verify style object with caps and color
-		if style, ok := body["style"].(map[string]interface{}); !ok {
+		if style, ok := body["style"].(map[string]any); !ok {
 			t.Error("expected style object in request body")
 		} else {
-			checkConnectorField(t, "startStrokeCap", style["startStrokeCap"], interface{}("arrow"))
-			checkConnectorField(t, "endStrokeCap", style["endStrokeCap"], interface{}("stealth"))
-			checkConnectorField(t, "strokeColor", style["strokeColor"], interface{}("#ff0000"))
+			checkConnectorField(t, "startStrokeCap", style["startStrokeCap"], any("arrow"))
+			checkConnectorField(t, "endStrokeCap", style["endStrokeCap"], any("stealth"))
+			checkConnectorField(t, "strokeColor", style["strokeColor"], any("#ff0000"))
 		}
-		writeJSON(w, map[string]interface{}{"id": "conn123"})
+		writeJSON(w, map[string]any{"id": "conn123"})
 	})
 
 	result, err := client.UpdateConnector(context.Background(), UpdateConnectorArgs{
@@ -401,7 +401,7 @@ func TestListConnectors_QueryParams(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 				checkConnectorField(t, tt.wantParam, r.URL.Query().Get(tt.wantParam), tt.wantValue)
-				writeJSON(w, map[string]interface{}{"data": []map[string]interface{}{}})
+				writeJSON(w, map[string]any{"data": []map[string]any{}})
 			})
 
 			if _, err := client.ListConnectors(context.Background(), tt.args); err != nil {

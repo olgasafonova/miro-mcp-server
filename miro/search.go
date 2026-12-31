@@ -196,15 +196,15 @@ func createSnippet(content, query string, contextLen int) string {
 	lowerContent := strings.ToLower(content)
 	lowerQuery := strings.ToLower(query)
 
-	idx := strings.Index(lowerContent, lowerQuery)
-	if idx == -1 {
+	before, _, ok := strings.Cut(lowerContent, lowerQuery)
+	if !ok {
 		return truncate(content, contextLen*2)
 	}
 
 	// Count in characters: a byte position can fall inside a letter such as "ø",
 	// and some letters take more bytes in lower case.
 	chars := []rune(content)
-	match := utf8.RuneCountInString(lowerContent[:idx])
+	match := utf8.RuneCountInString(before)
 	start := max(match-contextLen, 0)
 	end := min(match+utf8.RuneCountInString(query)+contextLen, len(chars))
 

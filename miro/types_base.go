@@ -68,10 +68,10 @@ type ItemBase struct {
 
 // PaginatedResponse wraps paginated API responses.
 type PaginatedResponse struct {
-	Data   []interface{} `json:"data"`
-	Total  int           `json:"total,omitempty"`
-	Size   int           `json:"size,omitempty"`
-	Offset string        `json:"offset,omitempty"`
-	Limit  int           `json:"limit,omitempty"`
-	Cursor string        `json:"cursor,omitempty"`
+	Data   []any  `json:"data"`
+	Total  int    `json:"total,omitempty"`
+	Size   int    `json:"size,omitempty"`
+	Offset string `json:"offset,omitempty"`
+	Limit  int    `json:"limit,omitempty"`
+	Cursor string `json:"cursor,omitempty"`
 }

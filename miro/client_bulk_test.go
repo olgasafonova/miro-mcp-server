@@ -49,9 +49,9 @@ func manyBulkItemIDs(n int) []string {
 func TestBulkCreate_Success(t *testing.T) {
 	client := newBulkTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkBulkField(t, "method", r.Method, http.MethodPost)
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id": "item123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"content": "Test",
 			},
 		})
@@ -74,7 +74,7 @@ func TestBulkCreate_Success(t *testing.T) {
 func TestBulkUpdate_Success(t *testing.T) {
 	client := newBulkTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkBulkField(t, "method", r.Method, http.MethodPatch)
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id": r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:],
 		})
 	})

@@ -19,7 +19,7 @@ func halfOpenTestConfig(successThreshold int) CircuitBreakerConfig {
 // tripCircuit records failures until the breaker opens and asserts the open state.
 func tripCircuit(t *testing.T, cb *CircuitBreaker, failures int) {
 	t.Helper()
-	for i := 0; i < failures; i++ {
+	for range failures {
 		cb.Allow()
 		cb.RecordFailure()
 	}
@@ -58,7 +58,7 @@ func TestCircuitBreaker_OpensAfterFailures(t *testing.T) {
 	cb := NewCircuitBreaker(config)
 
 	// Record failures up to threshold
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		cb.Allow()
 		cb.RecordFailure()
 	}

@@ -21,9 +21,9 @@ func TestCreateImage_Success(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": "image123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title": "Logo",
 			},
 		})
@@ -46,7 +46,7 @@ func TestCreateImage_Success(t *testing.T) {
 }
 
 // imgCheckEq verifies a single result field against its expected value.
-func imgCheckEq(t *testing.T, name string, got, want interface{}) {
+func imgCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -122,18 +122,18 @@ func TestGetImage_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "img456",
 			"type": "image",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":    "Logo",
 				"imageUrl": "https://miro.com/images/img456.png",
 			},
-			"position": map[string]interface{}{
+			"position": map[string]any{
 				"x": 100.0,
 				"y": 200.0,
 			},
-			"geometry": map[string]interface{}{
+			"geometry": map[string]any{
 				"width":  800.0,
 				"height": 600.0,
 			},
@@ -162,11 +162,11 @@ func TestGetImage_Success(t *testing.T) {
 func TestCreateImage_WithAllFields(t *testing.T) {
 	// Tests CreateImage with all optional fields
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify data section
-		data, ok := body["data"].(map[string]interface{})
+		data, ok := body["data"].(map[string]any)
 		if !ok {
 			t.Error("expected 'data' field")
 		}
@@ -189,7 +189,7 @@ func TestCreateImage_WithAllFields(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "image123",
 			"type": "image",
 		})
@@ -223,9 +223,9 @@ func TestUpdateImage_Success(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": "image123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":    "Updated image",
 				"imageUrl": "https://example.com/new.png",
 			},
@@ -237,7 +237,7 @@ func TestUpdateImage_Success(t *testing.T) {
 	result, err := client.UpdateImage(context.Background(), UpdateImageArgs{
 		BoardID: "board123",
 		ItemID:  "image123",
-		Title:   strPtr("Updated image"),
+		Title:   new("Updated image"),
 	})
 
 	if err != nil {
@@ -305,9 +305,9 @@ func TestUpdateImageFromFile_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": "img-456",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title": "updated-logo.png",
 			},
 		})

@@ -21,15 +21,15 @@ func cwCheckRequest(t *testing.T, r *http.Request, method, pathSuffix string) {
 }
 
 // cwDecodeBody decodes a JSON request body into a generic map.
-func cwDecodeBody(t *testing.T, r *http.Request) map[string]interface{} {
+func cwDecodeBody(t *testing.T, r *http.Request) map[string]any {
 	t.Helper()
-	var body map[string]interface{}
+	var body map[string]any
 	json.NewDecoder(r.Body).Decode(&body)
 	return body
 }
 
 // cwCheckField verifies a top-level field of a decoded JSON body.
-func cwCheckField(t *testing.T, body map[string]interface{}, field string, want interface{}) {
+func cwCheckField(t *testing.T, body map[string]any, field string, want any) {
 	t.Helper()
 	if body[field] != want {
 		t.Errorf("%s = %v, want %v", field, body[field], want)
@@ -37,9 +37,9 @@ func cwCheckField(t *testing.T, body map[string]interface{}, field string, want 
 }
 
 // cwNested extracts a nested JSON object such as data, parent, or position.
-func cwNested(t *testing.T, body map[string]interface{}, key string) map[string]interface{} {
+func cwNested(t *testing.T, body map[string]any, key string) map[string]any {
 	t.Helper()
-	m, ok := body[key].(map[string]interface{})
+	m, ok := body[key].(map[string]any)
 	if !ok {
 		t.Fatalf("expected %s object in request body, got %v", key, body[key])
 	}
@@ -47,7 +47,7 @@ func cwNested(t *testing.T, body map[string]interface{}, key string) map[string]
 }
 
 // cwCheckEq verifies a single result field against its expected value.
-func cwCheckEq(t *testing.T, name string, got, want interface{}) {
+func cwCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -71,7 +71,7 @@ func cwCheckLimitParam(t *testing.T, r *http.Request, want string) {
 }
 
 // cwServeJSON writes a JSON response.
-func cwServeJSON(w http.ResponseWriter, v interface{}) {
+func cwServeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
 }
@@ -83,9 +83,9 @@ func TestCreateCodeWidget_Success(t *testing.T) {
 		cwCheckField(t, data, "code", `fmt.Println("hi")`)
 		cwCheckField(t, data, "language", "go")
 
-		cwServeJSON(w, map[string]interface{}{
+		cwServeJSON(w, map[string]any{
 			"id": "cw123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":    "My Snippet",
 				"language": "go",
 			},
@@ -145,7 +145,7 @@ func TestCreateCodeWidget_WithParentAndGeometry(t *testing.T) {
 		cwCheckField(t, pos, "x", float64(10))
 		cwCheckField(t, pos, "origin", "center")
 
-		cwServeJSON(w, map[string]interface{}{"id": "cw456", "data": map[string]interface{}{}})
+		cwServeJSON(w, map[string]any{"id": "cw456", "data": map[string]any{}})
 	}))
 	defer server.Close()
 
@@ -168,17 +168,17 @@ func TestGetCodeWidget_Success(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cwCheckRequest(t, r, http.MethodGet, "/code_widgets/cw123")
 
-		cwServeJSON(w, map[string]interface{}{
+		cwServeJSON(w, map[string]any{
 			"id": "cw123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"code":               "print('hi')",
 				"language":           "python",
 				"title":              "Greeting",
 				"lineNumbersVisible": true,
 			},
-			"position":   map[string]interface{}{"x": 15.5, "y": -3.0},
-			"geometry":   map[string]interface{}{"width": 300.0, "height": 150.0},
-			"parent":     map[string]interface{}{"id": "frame9"},
+			"position":   map[string]any{"x": 15.5, "y": -3.0},
+			"geometry":   map[string]any{"width": 300.0, "height": 150.0},
+			"parent":     map[string]any{"id": "frame9"},
 			"createdAt":  "2026-07-21T09:00:00Z",
 			"modifiedAt": "2026-07-21T10:00:00Z",
 		})
@@ -210,7 +210,7 @@ func TestGetCodeWidget_NotFoundExperimentalHint(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"code":    "not_found",
 			"message": "Item not found",
 		})
@@ -247,16 +247,16 @@ func TestListCodeWidgets_DefaultLimitAndPreview(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cwCheckLimitParam(t, r, "50")
 
-		cwServeJSON(w, map[string]interface{}{
-			"data": []map[string]interface{}{
+		cwServeJSON(w, map[string]any{
+			"data": []map[string]any{
 				{
 					"id":   "cw-1",
-					"data": map[string]interface{}{"code": longCode, "language": "go", "title": "Long"},
+					"data": map[string]any{"code": longCode, "language": "go", "title": "Long"},
 				},
 				{
 					"id":     "cw-2",
-					"data":   map[string]interface{}{"code": "short", "language": "python"},
-					"parent": map[string]interface{}{"id": "frame1"},
+					"data":   map[string]any{"code": "short", "language": "python"},
+					"parent": map[string]any{"id": "frame1"},
 				},
 			},
 			"cursor": "next-page",
@@ -283,7 +283,7 @@ func TestListCodeWidgets_DefaultLimitAndPreview(t *testing.T) {
 func TestListCodeWidgets_CapsLimit(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cwCheckLimitParam(t, r, "100")
-		cwServeJSON(w, map[string]interface{}{"data": []map[string]interface{}{}})
+		cwServeJSON(w, map[string]any{"data": []map[string]any{}})
 	}))
 	defer server.Close()
 
@@ -302,7 +302,7 @@ func TestUpdateCodeWidget_Success(t *testing.T) {
 			t.Error("update must not send position; that's MoveCodeWidget's job")
 		}
 
-		cwServeJSON(w, map[string]interface{}{"id": "cw123"})
+		cwServeJSON(w, map[string]any{"id": "cw123"})
 	}))
 	defer server.Close()
 
@@ -338,7 +338,7 @@ func TestMoveCodeWidget_Success(t *testing.T) {
 		cwCheckField(t, body, "y", float64(-80))
 		cwCheckField(t, body, "origin", "center")
 
-		cwServeJSON(w, map[string]interface{}{"id": "cw123"})
+		cwServeJSON(w, map[string]any{"id": "cw123"})
 	}))
 	defer server.Close()
 

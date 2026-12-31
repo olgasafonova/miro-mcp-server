@@ -16,7 +16,7 @@ func TestCard_Success(t *testing.T) {
 		name        string
 		wantRequest string
 		status      int
-		response    map[string]interface{}
+		response    map[string]any
 		call        func(*Client) (id, title string, err error)
 		wantID      string
 		wantTitle   string
@@ -25,9 +25,9 @@ func TestCard_Success(t *testing.T) {
 			name:        "create card",
 			wantRequest: "POST /boards/board123/cards",
 			status:      http.StatusCreated,
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id": "card123",
-				"data": map[string]interface{}{
+				"data": map[string]any{
 					"title":       "Task Card",
 					"description": "Do something",
 				},
@@ -50,9 +50,9 @@ func TestCard_Success(t *testing.T) {
 			name:        "update card",
 			wantRequest: "PATCH /boards/board123/cards/card123",
 			status:      http.StatusOK,
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id": "card123",
-				"data": map[string]interface{}{
+				"data": map[string]any{
 					"title":       "Updated card",
 					"description": "New description",
 				},
@@ -62,8 +62,8 @@ func TestCard_Success(t *testing.T) {
 				result, err := client.UpdateCard(context.Background(), UpdateCardArgs{
 					BoardID:     "board123",
 					ItemID:      "card123",
-					Title:       strPtr("Updated card"),
-					Description: strPtr("New description"),
+					Title:       new("Updated card"),
+					Description: new("New description"),
 				})
 				if err != nil {
 					return "", "", err
@@ -141,7 +141,7 @@ func TestUpdateCard_NoChanges(t *testing.T) {
 
 func TestUpdateCard_WithAllFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 
 		requireBodyField(t, body, "data.title", "Updated Title")
@@ -153,9 +153,9 @@ func TestUpdateCard_WithAllFields(t *testing.T) {
 		requireBodyField(t, body, "parent.id", "frame-card")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": "card123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":       "Updated Title",
 				"description": "New description",
 				"dueDate":     "2025-12-31",
@@ -195,20 +195,20 @@ func TestUpdateCard_WithAllFields(t *testing.T) {
 
 func TestUpdateCard_ClearDueDate(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify dueDate is null when empty string provided
-		if data, ok := body["data"].(map[string]interface{}); !ok {
+		if data, ok := body["data"].(map[string]any); !ok {
 			t.Error("expected data in request body")
 		} else if data["dueDate"] != nil {
 			t.Errorf("dueDate = %v, want nil", data["dueDate"])
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "card123",
-			"data": map[string]interface{}{"title": "Test", "description": "", "dueDate": ""},
+			"data": map[string]any{"title": "Test", "description": "", "dueDate": ""},
 		})
 	}))
 	defer server.Close()
@@ -233,7 +233,7 @@ func TestUpdateCard_ClearDueDate(t *testing.T) {
 func TestCreateCard_WithAllFields(t *testing.T) {
 	// Tests CreateCard with all optional fields to improve coverage
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 
 		requireBodyField(t, body, "data.title", "Test Card")
@@ -245,7 +245,7 @@ func TestCreateCard_WithAllFields(t *testing.T) {
 		requireBodyField(t, body, "parent.id", "frame123")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "card123",
 			"type": "card",
 		})
@@ -274,16 +274,16 @@ func TestCreateCard_WithAllFields(t *testing.T) {
 func TestGetAppCard_ResponseParsing(t *testing.T) {
 	tests := []struct {
 		name      string
-		response  map[string]interface{}
+		response  map[string]any
 		wantID    string
 		wantTitle string
 	}{
 		{
 			name: "nil optional fields",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":   "appcard123",
 				"type": "app_card",
-				"data": map[string]interface{}{
+				"data": map[string]any{
 					"title":       "Test App Card",
 					"description": "",
 					"fields":      nil,
@@ -294,14 +294,14 @@ func TestGetAppCard_ResponseParsing(t *testing.T) {
 		},
 		{
 			name: "custom fields in response",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":   "appcard123",
 				"type": "app_card",
-				"data": map[string]interface{}{
+				"data": map[string]any{
 					"title":       "Test Card",
 					"description": "A test description",
 					"status":      "connected",
-					"fields": []map[string]interface{}{
+					"fields": []map[string]any{
 						{"value": "Field 1", "fillColor": "#FF0000"},
 						{"value": "Field 2", "fillColor": "#00FF00"},
 					},
@@ -338,11 +338,11 @@ func TestGetAppCard_ResponseParsing(t *testing.T) {
 func TestUpdateAppCard_WithStatusOnly(t *testing.T) {
 	// Tests UpdateAppCard with only status field
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify status is in the data section
-		data, ok := body["data"].(map[string]interface{})
+		data, ok := body["data"].(map[string]any)
 		if !ok {
 			t.Error("expected 'data' field")
 		}
@@ -351,7 +351,7 @@ func TestUpdateAppCard_WithStatusOnly(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "appcard123",
 			"type": "app_card",
 		})
@@ -372,10 +372,10 @@ func TestUpdateAppCard_WithStatusOnly(t *testing.T) {
 
 func TestUpdateAppCard_WithAllFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
-		data, _ := body["data"].(map[string]interface{})
+		data, _ := body["data"].(map[string]any)
 		if data["title"] != "Updated Title" {
 			t.Errorf("title = %v, want 'Updated Title'", data["title"])
 		}
@@ -384,7 +384,7 @@ func TestUpdateAppCard_WithAllFields(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "appcard123",
 			"type": "app_card",
 		})
@@ -406,17 +406,17 @@ func TestUpdateAppCard_WithAllFields(t *testing.T) {
 
 func TestCreateAppCard_WithMultipleFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
-		data, _ := body["data"].(map[string]interface{})
-		fields, _ := data["fields"].([]interface{})
+		data, _ := body["data"].(map[string]any)
+		fields, _ := data["fields"].([]any)
 		if len(fields) != 2 {
 			t.Errorf("fields count = %d, want 2", len(fields))
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "appcard456",
 			"type": "app_card",
 		})

@@ -80,8 +80,8 @@ type envDuration string
 // days parses the value as a day count, returning 0 when invalid.
 func (v envDuration) days() int {
 	s := strings.TrimSpace(strings.ToLower(string(v)))
-	if strings.HasSuffix(s, "d") {
-		if days, err := strconv.Atoi(strings.TrimSuffix(s, "d")); err == nil {
+	if before, ok := strings.CutSuffix(s, "d"); ok {
+		if days, err := strconv.Atoi(before); err == nil {
 			return days
 		}
 	}
@@ -167,7 +167,7 @@ func (b *EventBuilder) WithItemCount(count int) *EventBuilder {
 }
 
 // WithInput sets the input arguments.
-func (b *EventBuilder) WithInput(input map[string]interface{}) *EventBuilder {
+func (b *EventBuilder) WithInput(input map[string]any) *EventBuilder {
 	b.event.Input = input
 	return b
 }

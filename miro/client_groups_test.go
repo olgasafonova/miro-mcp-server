@@ -19,7 +19,7 @@ func newGroupTestClient(t *testing.T, handler http.HandlerFunc) *Client {
 }
 
 // groupJSONHandler returns a handler that writes the given payload as JSON.
-func groupJSONHandler(payload map[string]interface{}) http.HandlerFunc {
+func groupJSONHandler(payload map[string]any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(payload)
@@ -48,17 +48,17 @@ func TestCreateGroup_Success(t *testing.T) {
 		}
 
 		// Verify request body
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
-		data := body["data"].(map[string]interface{})
-		items := data["items"].([]interface{})
+		data := body["data"].(map[string]any)
+		items := data["items"].([]any)
 		if len(items) != 3 {
 			t.Errorf("expected 3 items, got %d", len(items))
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "group123",
 			"type": "group",
 		})
@@ -134,8 +134,8 @@ func TestGroupValidationErrors(t *testing.T) {
 func TestListGroups_Success(t *testing.T) {
 	client := newGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		assertGetWithPrefix(t, r, "/boards/board123/groups")
-		groupJSONHandler(map[string]interface{}{
-			"data": []map[string]interface{}{
+		groupJSONHandler(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":    "group1",
 					"items": []string{"item1", "item2"},
@@ -171,7 +171,7 @@ type groupSuccessSpec struct {
 	method    string
 	exactPath string
 	pathPart  string
-	payload   map[string]interface{}
+	payload   map[string]any
 }
 
 // groupSuccessHandler returns a handler asserting a request matching the spec,
@@ -205,7 +205,7 @@ func TestGroupReadWrite_Success(t *testing.T) {
 			spec: groupSuccessSpec{
 				method:    http.MethodGet,
 				exactPath: "/boards/board123/groups/group456",
-				payload: map[string]interface{}{
+				payload: map[string]any{
 					"id":    "group456",
 					"items": []string{"item1", "item2", "item3"},
 				},
@@ -227,7 +227,7 @@ func TestGroupReadWrite_Success(t *testing.T) {
 			spec: groupSuccessSpec{
 				method:   http.MethodPut,
 				pathPart: "/groups/",
-				payload: map[string]interface{}{
+				payload: map[string]any{
 					"id":      "group123",
 					"itemIds": []string{"item1", "item2", "item3"},
 				},
@@ -265,19 +265,19 @@ func TestGroupReadWrite_Success(t *testing.T) {
 func TestGetGroupItems_Success(t *testing.T) {
 	client := newGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		assertGetWithPrefix(t, r, "/boards/board123/groups/group456/items")
-		groupJSONHandler(map[string]interface{}{
-			"data": []map[string]interface{}{
+		groupJSONHandler(map[string]any{
+			"data": []map[string]any{
 				{
 					"id":   "item1",
 					"type": "sticky_note",
-					"data": map[string]interface{}{
+					"data": map[string]any{
 						"content": "First item",
 					},
 				},
 				{
 					"id":   "item2",
 					"type": "shape",
-					"data": map[string]interface{}{
+					"data": map[string]any{
 						"content": "Second item",
 					},
 				},
@@ -312,12 +312,12 @@ func TestGetGroupItems_Success(t *testing.T) {
 }
 
 func TestGetGroupItems_WithPagination(t *testing.T) {
-	client := newGroupTestClient(t, groupJSONHandler(map[string]interface{}{
-		"data": []map[string]interface{}{
+	client := newGroupTestClient(t, groupJSONHandler(map[string]any{
+		"data": []map[string]any{
 			{
 				"id":   "item1",
 				"type": "sticky_note",
-				"data": map[string]interface{}{
+				"data": map[string]any{
 					"content": "Item",
 				},
 			},
@@ -372,15 +372,15 @@ func TestGroups_WithCursor(t *testing.T) {
 	tests := []struct {
 		name      string
 		cursor    string
-		payload   map[string]interface{}
+		payload   map[string]any
 		call      func(c *Client) (count int, err error)
 		wantCount int
 	}{
 		{
 			name:   "ListGroups",
 			cursor: "cursor=next123",
-			payload: map[string]interface{}{
-				"data": []map[string]interface{}{
+			payload: map[string]any{
+				"data": []map[string]any{
 					{"id": "group1", "items": []string{"item1", "item2"}},
 				},
 			},
@@ -398,8 +398,8 @@ func TestGroups_WithCursor(t *testing.T) {
 		{
 			name:   "GetGroupItems",
 			cursor: "cursor=page2",
-			payload: map[string]interface{}{
-				"data": []map[string]interface{}{
+			payload: map[string]any{
+				"data": []map[string]any{
 					{"id": "item1", "type": "sticky_note"},
 				},
 			},
@@ -439,7 +439,7 @@ func TestDeleteGroup_APIError(t *testing.T) {
 	client := newGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status":  403,
 			"message": "Access denied",
 		})

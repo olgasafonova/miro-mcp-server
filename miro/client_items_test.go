@@ -50,19 +50,19 @@ func TestListItems_Success(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkItemField(t, "method", r.Method, http.MethodGet)
 		checkItemField(t, "path prefix", strings.HasPrefix(r.URL.Path, "/boards/board123/items"), true)
-		writeJSON(w, map[string]interface{}{
-			"data": []map[string]interface{}{
+		writeJSON(w, map[string]any{
+			"data": []map[string]any{
 				{
 					"id":       "item1",
 					"type":     "sticky_note",
-					"position": map[string]interface{}{"x": 100.0, "y": 200.0},
-					"data":     map[string]interface{}{"content": "Test sticky"},
+					"position": map[string]any{"x": 100.0, "y": 200.0},
+					"data":     map[string]any{"content": "Test sticky"},
 				},
 				{
 					"id":       "item2",
 					"type":     "shape",
-					"position": map[string]interface{}{"x": 300.0, "y": 400.0},
-					"data":     map[string]interface{}{"content": "Test shape"},
+					"position": map[string]any{"x": 300.0, "y": 400.0},
+					"data":     map[string]any{"content": "Test shape"},
 				},
 			},
 			"cursor": "next-page-cursor",
@@ -87,8 +87,8 @@ func TestListItems_Success(t *testing.T) {
 func TestListItems_WithTypeFilter(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkItemField(t, "type filter", r.URL.Query().Get("type"), "sticky_note")
-		writeJSON(w, map[string]interface{}{
-			"data": []map[string]interface{}{},
+		writeJSON(w, map[string]any{
+			"data": []map[string]any{},
 			"size": 0,
 		})
 	})
@@ -106,16 +106,16 @@ func TestListItems_WithTypeFilter(t *testing.T) {
 func TestGetItem_Success(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		checkItemField(t, "path", r.URL.Path, "/boards/board123/items/item456")
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id":         "item456",
 			"type":       "sticky_note",
-			"position":   map[string]interface{}{"x": 150.0, "y": 250.0},
-			"geometry":   map[string]interface{}{"width": 200.0, "height": 200.0},
-			"data":       map[string]interface{}{"content": "Detailed content"},
-			"style":      map[string]interface{}{"fillColor": "light_yellow"},
+			"position":   map[string]any{"x": 150.0, "y": 250.0},
+			"geometry":   map[string]any{"width": 200.0, "height": 200.0},
+			"data":       map[string]any{"content": "Detailed content"},
+			"style":      map[string]any{"fillColor": "light_yellow"},
 			"createdAt":  "2024-01-01T00:00:00Z",
 			"modifiedAt": "2024-01-02T00:00:00Z",
-			"createdBy":  map[string]interface{}{"name": "John Doe"},
+			"createdBy":  map[string]any{"name": "John Doe"},
 		})
 	})
 
@@ -170,14 +170,14 @@ func TestUpdateItem_Success(t *testing.T) {
 		checkItemField(t, "method", r.Method, http.MethodPatch)
 		checkItemField(t, "path", r.URL.Path, "/boards/board123/items/item456")
 
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify the update body structure
 		if _, ok := body["data"]; !ok {
 			t.Error("expected 'data' field in request body")
 		}
-		writeJSON(w, map[string]interface{}{"id": "item456"})
+		writeJSON(w, map[string]any{"id": "item456"})
 	})
 
 	content := "Updated content"
@@ -247,17 +247,17 @@ func TestUpdateItem_PartialFields(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-				var body map[string]interface{}
+				var body map[string]any
 				json.NewDecoder(r.Body).Decode(&body)
 
-				field, ok := body[tt.bodyField].(map[string]interface{})
+				field, ok := body[tt.bodyField].(map[string]any)
 				if !ok {
 					t.Errorf("expected %q field in request body", tt.bodyField)
 				}
 				for key, want := range tt.want {
-					checkItemField(t, tt.bodyField+"."+key, field[key], interface{}(want))
+					checkItemField(t, tt.bodyField+"."+key, field[key], any(want))
 				}
-				writeJSON(w, map[string]interface{}{"id": "item456"})
+				writeJSON(w, map[string]any{"id": "item456"})
 			})
 
 			if _, err := client.UpdateItem(context.Background(), tt.args); err != nil {
@@ -269,24 +269,24 @@ func TestUpdateItem_PartialFields(t *testing.T) {
 
 func TestUpdateItem_WithColorAndParent(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 
 		// Verify style: "green" is normalized to its hex equivalent before being sent
 		// to Miro because the items endpoint requires hex (regression from 26-04-2026).
-		if style, ok := body["style"].(map[string]interface{}); !ok {
+		if style, ok := body["style"].(map[string]any); !ok {
 			t.Error("expected 'style' field in request body")
 		} else {
-			checkItemField(t, "fillColor (green normalized to hex)", style["fillColor"], interface{}("#008000"))
+			checkItemField(t, "fillColor (green normalized to hex)", style["fillColor"], any("#008000"))
 		}
 
 		// Verify parent
-		if parent, ok := body["parent"].(map[string]interface{}); !ok {
+		if parent, ok := body["parent"].(map[string]any); !ok {
 			t.Error("expected 'parent' field in request body")
 		} else {
-			checkItemField(t, "parent.id", parent["id"], interface{}("frame-123"))
+			checkItemField(t, "parent.id", parent["id"], any("frame-123"))
 		}
-		writeJSON(w, map[string]interface{}{"id": "item456"})
+		writeJSON(w, map[string]any{"id": "item456"})
 	})
 
 	color := "green"
@@ -327,8 +327,8 @@ func TestListAllItems_Success(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		callCount++
 		if callCount == 1 {
-			writeJSON(w, map[string]interface{}{
-				"data": []map[string]interface{}{
+			writeJSON(w, map[string]any{
+				"data": []map[string]any{
 					{"id": "item1", "type": "sticky_note"},
 					{"id": "item2", "type": "sticky_note"},
 				},
@@ -336,8 +336,8 @@ func TestListAllItems_Success(t *testing.T) {
 			})
 			return
 		}
-		writeJSON(w, map[string]interface{}{
-			"data": []map[string]interface{}{
+		writeJSON(w, map[string]any{
+			"data": []map[string]any{
 				{"id": "item3", "type": "shape"},
 			},
 			"cursor": "",
@@ -358,14 +358,14 @@ func TestListAllItems_Success(t *testing.T) {
 func TestListAllItems_MaxItemsLimit(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		// Return more items than max
-		items := make([]map[string]interface{}, 10)
-		for i := 0; i < 10; i++ {
-			items[i] = map[string]interface{}{
+		items := make([]map[string]any, 10)
+		for i := range 10 {
+			items[i] = map[string]any{
 				"id":   fmt.Sprintf("item%d", i),
 				"type": "sticky_note",
 			}
 		}
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"data":   items,
 			"cursor": "more",
 		})
@@ -386,10 +386,10 @@ func TestListAllItems_MaxItemsLimit(t *testing.T) {
 func TestGetItem_WithLinks(t *testing.T) {
 	// Tests GetItem when item has links
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]interface{}{
+		writeJSON(w, map[string]any{
 			"id":   "item123",
 			"type": "sticky_note",
-			"links": map[string]interface{}{
+			"links": map[string]any{
 				"self":    "https://api.miro.com/v2/boards/board123/items/item123",
 				"related": "https://api.miro.com/v2/boards/board123",
 			},
@@ -456,7 +456,7 @@ func TestBulkUpdate_NoTypeFallsBackToGenericItemsEndpoint(t *testing.T) {
 	var paths []string
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		paths = append(paths, r.URL.Path)
-		writeJSON(w, map[string]interface{}{"id": "item1"})
+		writeJSON(w, map[string]any{"id": "item1"})
 	})
 
 	content := "renamed"

@@ -152,18 +152,18 @@ func formatTimestamp(t time.Time) string {
 // buildCreateConnectorBody assembles the request body for a connector
 // create call, applying the default shape and end cap and validating the
 // optional anchor of each end.
-func buildCreateConnectorBody(args CreateConnectorArgs) (map[string]interface{}, error) {
+func buildCreateConnectorBody(args CreateConnectorArgs) (map[string]any, error) {
 	style := args.Style
 	if style == "" {
 		style = "elbowed"
 	}
 
-	reqBody := map[string]interface{}{"shape": style}
+	reqBody := map[string]any{"shape": style}
 	if err := applyConnectorEnds(reqBody, createConnectorEnds(args)...); err != nil {
 		return nil, err
 	}
 
-	connectorStyle := make(map[string]interface{})
+	connectorStyle := make(map[string]any)
 	if args.StartCap != "" {
 		connectorStyle["startStrokeCap"] = args.StartCap
 	}
@@ -175,7 +175,7 @@ func buildCreateConnectorBody(args CreateConnectorArgs) (map[string]interface{},
 	reqBody["style"] = connectorStyle
 
 	if args.Caption != "" {
-		reqBody["captions"] = []map[string]interface{}{
+		reqBody["captions"] = []map[string]any{
 			{"content": args.Caption},
 		}
 	}
@@ -217,8 +217,8 @@ func (c *Client) CreateConnector(ctx context.Context, args CreateConnectorArgs) 
 
 // buildUpdateConnectorBody assembles the request body for a connector
 // update call; an empty map means no updatable field was supplied.
-func buildUpdateConnectorBody(args UpdateConnectorArgs) (map[string]interface{}, error) {
-	reqBody := make(map[string]interface{})
+func buildUpdateConnectorBody(args UpdateConnectorArgs) (map[string]any, error) {
+	reqBody := make(map[string]any)
 	if args.Style != "" {
 		reqBody["shape"] = args.Style
 	}
@@ -232,7 +232,7 @@ func buildUpdateConnectorBody(args UpdateConnectorArgs) (map[string]interface{},
 	}
 
 	if args.Caption != "" {
-		reqBody["captions"] = []map[string]interface{}{
+		reqBody["captions"] = []map[string]any{
 			{"content": args.Caption},
 		}
 	}
@@ -243,8 +243,8 @@ func buildUpdateConnectorBody(args UpdateConnectorArgs) (map[string]interface{},
 }
 
 // buildConnectorStyle assembles the caps-and-color style block for an update.
-func buildConnectorStyle(args UpdateConnectorArgs) (map[string]interface{}, error) {
-	connectorStyle := make(map[string]interface{})
+func buildConnectorStyle(args UpdateConnectorArgs) (map[string]any, error) {
+	connectorStyle := make(map[string]any)
 	if args.StartCap != "" {
 		connectorStyle["startStrokeCap"] = args.StartCap
 	}

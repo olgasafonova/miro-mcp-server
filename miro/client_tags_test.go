@@ -27,8 +27,8 @@ func checkTagField[T comparable](t *testing.T, name string, got, want T) {
 }
 
 // tagWire builds the wire-format JSON for one tag.
-func tagWire(id, title, color string) map[string]interface{} {
-	return map[string]interface{}{
+func tagWire(id, title, color string) map[string]any {
+	return map[string]any{
 		"id":        id,
 		"title":     title,
 		"fillColor": color,
@@ -36,17 +36,17 @@ func tagWire(id, title, color string) map[string]interface{} {
 }
 
 // tagListPayload builds the wire-format list response for tags.
-func tagListPayload(tags ...map[string]interface{}) map[string]interface{} {
-	items := make([]interface{}, 0, len(tags))
+func tagListPayload(tags ...map[string]any) map[string]any {
+	items := make([]any, 0, len(tags))
 	for _, tag := range tags {
 		items = append(items, tag)
 	}
-	return map[string]interface{}{"data": items}
+	return map[string]any{"data": items}
 }
 
 // newTagUpdateClient serves a two-step UpdateTag flow: the first GET returns
 // the current tag so the client can merge fields, the PATCH returns updated.
-func newTagUpdateClient(t *testing.T, current, updated map[string]interface{}) *Client {
+func newTagUpdateClient(t *testing.T, current, updated map[string]any) *Client {
 	t.Helper()
 	requestCount := 0
 	return newTagTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -73,7 +73,7 @@ type tagOpCase struct {
 	wantMethod string
 	wantPath   string
 	wantTagID  string
-	payload    map[string]interface{}
+	payload    map[string]any
 	call       func(t *testing.T, client *Client) error
 }
 
@@ -109,9 +109,9 @@ func TestCreateTag_Success(t *testing.T) {
 		checkTagField(t, "method", r.Method, http.MethodPost)
 		checkTagField(t, "path", r.URL.Path, "/boards/board123/tags")
 
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
-		checkTagField(t, "title", body["title"], interface{}("Important"))
+		checkTagField(t, "title", body["title"], any("Important"))
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
@@ -354,7 +354,7 @@ func TestGetItemTags_Success(t *testing.T) {
 func TestUpdateTag_PartialUpdate(t *testing.T) {
 	tests := []struct {
 		name             string
-		current, updated map[string]interface{}
+		current, updated map[string]any
 		args             UpdateTagArgs
 		wantTitle        string
 		wantColor        string
@@ -397,7 +397,7 @@ func TestGetTag_NotFound(t *testing.T) {
 	client := newTagTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"code":    "not_found",
 			"message": "Tag not found",
 		})
@@ -421,7 +421,7 @@ func TestDetachTag_APIError(t *testing.T) {
 	client := newTagTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status":  404,
 			"message": "Tag not found",
 		})
@@ -486,9 +486,9 @@ func TestGetItemTags_NilData(t *testing.T) {
 func TestCreateTag_WithDefaultColor(t *testing.T) {
 	// Tests CreateTag when color is not specified (defaults to blue)
 	client := newTagTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
-		checkTagField(t, "fillColor (default)", body["fillColor"], interface{}("blue"))
+		checkTagField(t, "fillColor (default)", body["fillColor"], any("blue"))
 		writeJSON(w, tagWire("tag123", "My Tag", "blue"))
 	})
 

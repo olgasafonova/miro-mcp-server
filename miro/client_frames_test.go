@@ -21,8 +21,8 @@ type frameServerSpec struct {
 	wantPath      string
 	wantQuery     map[string]string
 	status        int
-	response      map[string]interface{}
-	verifyBody    func(t *testing.T, body map[string]interface{})
+	response      map[string]any
+	verifyBody    func(t *testing.T, body map[string]any)
 	failOnRequest bool
 }
 
@@ -63,7 +63,7 @@ func (spec frameServerSpec) runBodyVerifier(t *testing.T, r *http.Request) {
 	if spec.verifyBody == nil {
 		return
 	}
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		t.Errorf("failed to decode request: %v", err)
 		return
@@ -71,7 +71,7 @@ func (spec frameServerSpec) runBodyVerifier(t *testing.T, r *http.Request) {
 	spec.verifyBody(t, body)
 }
 
-func writeFrameJSON(w http.ResponseWriter, status int, response map[string]interface{}) {
+func writeFrameJSON(w http.ResponseWriter, status int, response map[string]any) {
 	w.Header().Set("Content-Type", "application/json")
 	if status == 0 {
 		status = http.StatusOK
@@ -87,7 +87,7 @@ func writeFrameJSON(w http.ResponseWriter, status int, response map[string]inter
 
 // assertNullParent verifies the request body carries an explicit null parent,
 // which is how items are removed from a frame.
-func assertNullParent(t *testing.T, body map[string]interface{}) {
+func assertNullParent(t *testing.T, body map[string]any) {
 	t.Helper()
 	parent, exists := body["parent"]
 	if !exists {
@@ -108,7 +108,7 @@ func assertNullParent(t *testing.T, body map[string]interface{}) {
 // (empty means the result ID is not asserted).
 type removeFromFrameCase struct {
 	name     string
-	response map[string]interface{}
+	response map[string]any
 	call     func(*Client) (string, error)
 	wantID   string
 }
@@ -118,7 +118,7 @@ func removeFromFrameCases(ctx context.Context) []removeFromFrameCase {
 	return []removeFromFrameCase{
 		{
 			name:     "generic item",
-			response: map[string]interface{}{"id": "item456"},
+			response: map[string]any{"id": "item456"},
 			call: func(c *Client) (string, error) {
 				_, err := c.UpdateItem(ctx, UpdateItemArgs{BoardID: "board123", ItemID: "item456", ParentID: &emptyParent})
 				return "", err
@@ -126,10 +126,10 @@ func removeFromFrameCases(ctx context.Context) []removeFromFrameCase {
 		},
 		{
 			name: "sticky",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":    "sticky123",
-				"data":  map[string]interface{}{"content": "test"},
-				"style": map[string]interface{}{"fillColor": "yellow"},
+				"data":  map[string]any{"content": "test"},
+				"style": map[string]any{"fillColor": "yellow"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.UpdateSticky(ctx, UpdateStickyArgs{BoardID: "board123", ItemID: "sticky123", ParentID: &emptyParent})
@@ -139,9 +139,9 @@ func removeFromFrameCases(ctx context.Context) []removeFromFrameCase {
 		},
 		{
 			name: "shape",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":   "shape123",
-				"data": map[string]interface{}{"content": "test", "shape": "rectangle"},
+				"data": map[string]any{"content": "test", "shape": "rectangle"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.UpdateShape(ctx, UpdateShapeArgs{BoardID: "board123", ItemID: "shape123", ParentID: &emptyParent})
@@ -151,10 +151,10 @@ func removeFromFrameCases(ctx context.Context) []removeFromFrameCase {
 		},
 		{
 			name: "text",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":    "text123",
-				"data":  map[string]interface{}{"content": "test"},
-				"style": map[string]interface{}{"fontSize": "14"},
+				"data":  map[string]any{"content": "test"},
+				"style": map[string]any{"fontSize": "14"},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.UpdateText(ctx, UpdateTextArgs{BoardID: "board123", ItemID: "text123", ParentID: &emptyParent})
@@ -164,9 +164,9 @@ func removeFromFrameCases(ctx context.Context) []removeFromFrameCase {
 		},
 		{
 			name: "card",
-			response: map[string]interface{}{
+			response: map[string]any{
 				"id":   "card123",
-				"data": map[string]interface{}{"title": "Test", "description": "", "dueDate": ""},
+				"data": map[string]any{"title": "Test", "description": "", "dueDate": ""},
 			},
 			call: func(c *Client) (string, error) {
 				result, err := c.UpdateCard(ctx, UpdateCardArgs{BoardID: "board123", ItemID: "card123", ParentID: &emptyParent})
@@ -207,9 +207,9 @@ func TestCreateFrame_Success(t *testing.T) {
 		wantMethod: http.MethodPost,
 		wantPath:   "/boards/board123/frames",
 		status:     http.StatusCreated,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "frame123",
-			"data": map[string]interface{}{"title": "Sprint 1"},
+			"data": map[string]any{"title": "Sprint 1"},
 		},
 	})
 
@@ -236,7 +236,7 @@ func TestCreateFrame_Success(t *testing.T) {
 func TestCreateFrame_DefaultDimensions(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		status: http.StatusCreated,
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
+		verifyBody: func(t *testing.T, body map[string]any) {
 			geom := bodySection(t, body, "geometry")
 			if geom["width"] != float64(800) {
 				t.Errorf("default width = %v, want 800", geom["width"])
@@ -245,9 +245,9 @@ func TestCreateFrame_DefaultDimensions(t *testing.T) {
 				t.Errorf("default height = %v, want 600", geom["height"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "frame-defaults",
-			"data": map[string]interface{}{"title": "Default Frame"},
+			"data": map[string]any{"title": "Default Frame"},
 		},
 	})
 
@@ -268,14 +268,14 @@ func TestCreateFrame_DefaultDimensions(t *testing.T) {
 func TestCreateFrame_WithColor(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		status: http.StatusCreated,
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
+		verifyBody: func(t *testing.T, body map[string]any) {
 			if style := bodySection(t, body, "style"); style["fillColor"] != "#ffcc00" {
 				t.Errorf("fillColor = %v, want '#ffcc00'", style["fillColor"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "frame-color",
-			"data": map[string]interface{}{"title": "Colored Frame"},
+			"data": map[string]any{"title": "Colored Frame"},
 		},
 	})
 
@@ -300,16 +300,16 @@ func TestCreateFrame_WithColor(t *testing.T) {
 func TestCreateFrame_WithColorName(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		status: http.StatusCreated,
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
+		verifyBody: func(t *testing.T, body map[string]any) {
 			style := bodySection(t, body, "style")
 			fillColor, _ := style["fillColor"].(string)
 			if fillColor != "#008000" {
 				t.Errorf("fillColor = %q, want '#008000' (green normalized to hex)", fillColor)
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "frame-named-color",
-			"data": map[string]interface{}{"title": "Green Frame"},
+			"data": map[string]any{"title": "Green Frame"},
 		},
 	})
 
@@ -342,18 +342,18 @@ func TestGetFrame_Success(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		wantMethod: http.MethodGet,
 		wantPath:   "/boards/board123/frames/frame456",
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":         "frame456",
 			"type":       "frame",
-			"data":       map[string]interface{}{"title": "Sprint Planning"},
-			"position":   map[string]interface{}{"x": 100.0, "y": 200.0},
-			"geometry":   map[string]interface{}{"width": 800.0, "height": 600.0},
-			"style":      map[string]interface{}{"fillColor": "#FFFFFF"},
+			"data":       map[string]any{"title": "Sprint Planning"},
+			"position":   map[string]any{"x": 100.0, "y": 200.0},
+			"geometry":   map[string]any{"width": 800.0, "height": 600.0},
+			"style":      map[string]any{"fillColor": "#FFFFFF"},
 			"children":   []string{"child1", "child2"},
 			"createdAt":  "2024-01-01T10:00:00Z",
 			"modifiedAt": "2024-01-02T15:30:00Z",
-			"createdBy":  map[string]interface{}{"id": "user1"},
-			"modifiedBy": map[string]interface{}{"id": "user2"},
+			"createdBy":  map[string]any{"id": "user1"},
+			"modifiedBy": map[string]any{"id": "user2"},
 		},
 	})
 
@@ -399,14 +399,14 @@ func TestUpdateFrame_Success(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		wantMethod: http.MethodPatch,
 		wantPath:   "/boards/board123/frames/frame456",
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
-			if data, ok := body["data"].(map[string]interface{}); ok && data["title"] != "Updated Title" {
+		verifyBody: func(t *testing.T, body map[string]any) {
+			if data, ok := body["data"].(map[string]any); ok && data["title"] != "Updated Title" {
 				t.Errorf("title = %v, want 'Updated Title'", data["title"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "frame456",
-			"data": map[string]interface{}{"title": "Updated Title"},
+			"data": map[string]any{"title": "Updated Title"},
 		},
 	})
 
@@ -431,7 +431,7 @@ func TestUpdateFrame_Success(t *testing.T) {
 func TestUpdateFrame_WithPositionAndGeometry(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
 		wantMethod: http.MethodPatch,
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
+		verifyBody: func(t *testing.T, body map[string]any) {
 			if body["position"] == nil {
 				t.Error("expected position in body")
 			}
@@ -439,10 +439,10 @@ func TestUpdateFrame_WithPositionAndGeometry(t *testing.T) {
 				t.Error("expected geometry in body")
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":       "frame456",
-			"position": map[string]interface{}{"x": 100, "y": 200},
-			"geometry": map[string]interface{}{"width": 800, "height": 600},
+			"position": map[string]any{"x": 100, "y": 200},
+			"geometry": map[string]any{"width": 800, "height": 600},
 		},
 	})
 
@@ -470,14 +470,14 @@ func TestUpdateFrame_WithPositionAndGeometry(t *testing.T) {
 
 func TestUpdateFrame_WithColor(t *testing.T) {
 	client := newFrameClient(t, frameServerSpec{
-		verifyBody: func(t *testing.T, body map[string]interface{}) {
+		verifyBody: func(t *testing.T, body map[string]any) {
 			if body["style"] == nil {
 				t.Error("expected style in body")
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":    "frame456",
-			"style": map[string]interface{}{"fillColor": "#FF0000"},
+			"style": map[string]any{"fillColor": "#FF0000"},
 		},
 	})
 
@@ -528,17 +528,17 @@ func TestGetFrameItems_Success(t *testing.T) {
 		wantMethod: http.MethodGet,
 		wantPath:   "/boards/board123/items",
 		wantQuery:  map[string]string{"parent_item_id": "frame456"},
-		response: map[string]interface{}{
-			"data": []map[string]interface{}{
+		response: map[string]any{
+			"data": []map[string]any{
 				{
 					"id":   "item1",
 					"type": "sticky_note",
-					"data": map[string]interface{}{"content": "Sticky content"},
+					"data": map[string]any{"content": "Sticky content"},
 				},
 				{
 					"id":   "item2",
 					"type": "shape",
-					"data": map[string]interface{}{"content": "Shape content"},
+					"data": map[string]any{"content": "Shape content"},
 				},
 			},
 			"cursor": "next-cursor",
@@ -569,8 +569,8 @@ func TestGetFrameItems_WithCursor(t *testing.T) {
 	// Tests pagination with cursor
 	client := newFrameClient(t, frameServerSpec{
 		wantQuery: map[string]string{"cursor": "nextpage"},
-		response: map[string]interface{}{
-			"data": []map[string]interface{}{
+		response: map[string]any{
+			"data": []map[string]any{
 				{"id": "item1", "type": "sticky_note"},
 			},
 		},
@@ -591,8 +591,8 @@ func TestGetFrameItems_WithTypeFilter(t *testing.T) {
 	// Tests type filtering
 	client := newFrameClient(t, frameServerSpec{
 		wantQuery: map[string]string{"type": "sticky_note"},
-		response: map[string]interface{}{
-			"data": []map[string]interface{}{
+		response: map[string]any{
+			"data": []map[string]any{
 				{"id": "sticky1", "type": "sticky_note"},
 			},
 		},

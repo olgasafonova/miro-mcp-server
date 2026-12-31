@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -36,13 +37,7 @@ func TestRegisterProfile_EssentialsIsLean(t *testing.T) {
 // don't know which tool to call have no recovery path.
 func TestRegisterProfile_EssentialsContainsSearchTool(t *testing.T) {
 	tools := registerAndListToolNames(t, ProfileEssentials)
-	found := false
-	for _, name := range tools {
-		if name == ToolSearchName {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(tools, ToolSearchName)
 	if !found {
 		t.Errorf("essentials profile must include %s; got tools: %v", ToolSearchName, tools)
 	}

@@ -324,7 +324,7 @@ func (c *Client) loadAllSummaryTags(ctx context.Context, boardID string) ([]Tag,
 	var all []Tag
 	offset := 0
 
-	for page := 0; page < maxSummaryTagPages; page++ {
+	for range maxSummaryTagPages {
 		res, err := c.ListTags(ctx, ListTagsArgs{BoardID: boardID, Offset: offset})
 		if err != nil {
 			return nil, err

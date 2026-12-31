@@ -33,8 +33,8 @@ func (e connectorEnd) hasAnchor() bool {
 // toBody validates the anchor and renders the endpoint object Miro expects:
 // {"id", "snapTo"} or {"id", "position": {"x", "y"}}. The id is omitted when
 // empty, so an update can move the anchor without changing the item.
-func (e connectorEnd) toBody() (map[string]interface{}, error) {
-	body := make(map[string]interface{})
+func (e connectorEnd) toBody() (map[string]any, error) {
+	body := make(map[string]any)
 	if e.itemID != "" {
 		body["id"] = e.itemID
 	}
@@ -51,7 +51,7 @@ func (e connectorEnd) toBody() (map[string]interface{}, error) {
 }
 
 // addSnapTo validates and sets the side the connector end attaches to.
-func (e connectorEnd) addSnapTo(body map[string]interface{}) error {
+func (e connectorEnd) addSnapTo(body map[string]any) error {
 	side := strings.ToLower(strings.TrimSpace(e.snapTo))
 	if !validSnapTo[side] {
 		return fmt.Errorf("%s_snap_to %q is invalid: use auto, top, right, bottom or left", e.argName, e.snapTo)
@@ -61,7 +61,7 @@ func (e connectorEnd) addSnapTo(body map[string]interface{}) error {
 }
 
 // addPosition validates and sets the relative attachment point.
-func (e connectorEnd) addPosition(body map[string]interface{}) error {
+func (e connectorEnd) addPosition(body map[string]any) error {
 	x, err := normalizeAnchorPercent(e.argName+"_position.x", e.position.X)
 	if err != nil {
 		return err
@@ -94,7 +94,7 @@ func normalizeAnchorPercent(field, raw string) (string, error) {
 
 // applyConnectorEnds adds each end that needs to be sent to the request body.
 // An end with no item ID and no anchor is left out, so an update keeps it.
-func applyConnectorEnds(body map[string]interface{}, ends ...connectorEnd) error {
+func applyConnectorEnds(body map[string]any, ends ...connectorEnd) error {
 	for _, end := range ends {
 		if end.itemID == "" && !end.hasAnchor() {
 			continue

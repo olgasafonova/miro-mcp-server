@@ -14,7 +14,7 @@ import (
 // newHealthTestChecker starts a mock server answering every request with the
 // given status and payload, and returns a health checker whose client points
 // at it. The server is closed via t.Cleanup.
-func newHealthTestChecker(t *testing.T, status int, payload map[string]interface{}) *HealthChecker {
+func newHealthTestChecker(t *testing.T, status int, payload map[string]any) *HealthChecker {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -33,8 +33,8 @@ func newHealthTestChecker(t *testing.T, status int, payload map[string]interface
 }
 
 func TestHealthChecker_ShallowCheck(t *testing.T) {
-	healthChecker := newHealthTestChecker(t, http.StatusOK, map[string]interface{}{
-		"data": []map[string]interface{}{},
+	healthChecker := newHealthTestChecker(t, http.StatusOK, map[string]any{
+		"data": []map[string]any{},
 	})
 
 	report := healthChecker.Check(context.Background(), false)
@@ -63,12 +63,12 @@ func TestHealthChecker_ShallowCheck(t *testing.T) {
 
 func TestHealthChecker_DeepCheck(t *testing.T) {
 	// Mock server responds to token validation via /boards
-	healthChecker := newHealthTestChecker(t, http.StatusOK, map[string]interface{}{
-		"data": []map[string]interface{}{
+	healthChecker := newHealthTestChecker(t, http.StatusOK, map[string]any{
+		"data": []map[string]any{
 			{
 				"id":   "board123",
 				"name": "Test Board",
-				"owner": map[string]interface{}{
+				"owner": map[string]any{
 					"id":   "owner123",
 					"name": "Test User",
 				},
@@ -97,7 +97,7 @@ func TestHealthChecker_DeepCheck(t *testing.T) {
 }
 
 func TestHealthChecker_APIFailureIsUnhealthy(t *testing.T) {
-	healthChecker := newHealthTestChecker(t, http.StatusUnauthorized, map[string]interface{}{
+	healthChecker := newHealthTestChecker(t, http.StatusUnauthorized, map[string]any{
 		"status":  401,
 		"message": "Unauthorized",
 	})
@@ -147,7 +147,7 @@ func TestHealthReport_ToJSON(t *testing.T) {
 		t.Fatalf("ToJSON failed: %v", err)
 	}
 
-	var parsed map[string]interface{}
+	var parsed map[string]any
 	if err := json.Unmarshal(jsonBytes, &parsed); err != nil {
 		t.Fatalf("Failed to unmarshal JSON: %v", err)
 	}

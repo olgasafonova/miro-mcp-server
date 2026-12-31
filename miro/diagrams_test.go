@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,7 +22,7 @@ type diagramServerConfig struct {
 	// failShape, when set, fails the nth shape creation call (1-based).
 	failShape func(call int32) bool
 	// inspectShape, when set, receives each decoded shape request body.
-	inspectShape   func(body map[string]interface{})
+	inspectShape   func(body map[string]any)
 	failConnectors bool
 	failFrames     bool
 	failGroups     bool
@@ -63,7 +64,7 @@ func (cfg diagramServerConfig) serveShape(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if cfg.inspectShape != nil {
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
 			cfg.inspectShape(body)
 		}
@@ -78,7 +79,7 @@ func (cfg diagramServerConfig) serveGroup(w http.ResponseWriter) {
 		return
 	}
 	w.WriteHeader(http.StatusCreated)
-	encodeDiagramJSON(w, map[string]interface{}{
+	encodeDiagramJSON(w, map[string]any{
 		"id":    "group123",
 		"type":  "group",
 		"items": []string{"shape1", "shape2", "conn1"},
@@ -96,15 +97,15 @@ func serveItemCreation(w http.ResponseWriter, fail bool, id, itemType string) {
 
 func writeDiagramItemCreated(w http.ResponseWriter, id, itemType string) {
 	w.WriteHeader(http.StatusCreated)
-	encodeDiagramJSON(w, map[string]interface{}{"id": id, "type": itemType})
+	encodeDiagramJSON(w, map[string]any{"id": id, "type": itemType})
 }
 
 func writeDiagramServerError(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusInternalServerError)
-	encodeDiagramJSON(w, map[string]interface{}{"message": "Internal server error"})
+	encodeDiagramJSON(w, map[string]any{"message": "Internal server error"})
 }
 
-func encodeDiagramJSON(w http.ResponseWriter, payload map[string]interface{}) {
+func encodeDiagramJSON(w http.ResponseWriter, payload map[string]any) {
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		panic(err)
 	}
@@ -136,10 +137,10 @@ func assertDiagramCounts(t *testing.T, result GenerateDiagramResult, wantNodes, 
 
 // captureShapeField generates args on a fake API and returns the value of
 // body[outer][inner] from the last shape creation request, or nil if absent.
-func captureShapeField(t *testing.T, args GenerateDiagramArgs, outer, inner string) interface{} {
+func captureShapeField(t *testing.T, args GenerateDiagramArgs, outer, inner string) any {
 	t.Helper()
-	var captured interface{}
-	cfg := diagramServerConfig{inspectShape: func(body map[string]interface{}) {
+	var captured any
+	cfg := diagramServerConfig{inspectShape: func(body map[string]any) {
 		if v, ok := nestedField(body, outer, inner); ok {
 			captured = v
 		}
@@ -172,8 +173,8 @@ func assertCompoundDiagram(t *testing.T, result GenerateDiagramResult, want comp
 }
 
 // nestedField returns body[outer][inner] when both levels exist.
-func nestedField(body map[string]interface{}, outer, inner string) (interface{}, bool) {
-	m, ok := body[outer].(map[string]interface{})
+func nestedField(body map[string]any, outer, inner string) (any, bool) {
+	m, ok := body[outer].(map[string]any)
 	if !ok {
 		return nil, false
 	}
@@ -182,7 +183,7 @@ func nestedField(body map[string]interface{}, outer, inner string) (interface{},
 }
 
 // nestedFloat returns body[outer][inner] as a float64 when present.
-func nestedFloat(body map[string]interface{}, outer, inner string) (float64, bool) {
+func nestedFloat(body map[string]any, outer, inner string) (float64, bool) {
 	v, ok := nestedField(body, outer, inner)
 	if !ok {
 		return 0, false
@@ -192,7 +193,7 @@ func nestedFloat(body map[string]interface{}, outer, inner string) (float64, boo
 }
 
 // nestedString returns body[outer][inner] as a string when present.
-func nestedString(body map[string]interface{}, outer, inner string) (string, bool) {
+func nestedString(body map[string]any, outer, inner string) (string, bool) {
 	v, ok := nestedField(body, outer, inner)
 	if !ok {
 		return "", false
@@ -300,7 +301,7 @@ func TestGenerateDiagram_WithCustomPosition(t *testing.T) {
 	var receivedX, receivedY float64
 	var positionCaptured bool
 
-	cfg := diagramServerConfig{inspectShape: func(body map[string]interface{}) {
+	cfg := diagramServerConfig{inspectShape: func(body map[string]any) {
 		if positionCaptured {
 			return
 		}
@@ -402,7 +403,7 @@ func TestGenerateDiagram_GraphKeyword(t *testing.T) {
 func TestGenerateDiagram_CircleNode(t *testing.T) {
 	var receivedShapes []string
 
-	cfg := diagramServerConfig{inspectShape: func(body map[string]interface{}) {
+	cfg := diagramServerConfig{inspectShape: func(body map[string]any) {
 		if shape, ok := nestedString(body, "data", "shape"); ok {
 			receivedShapes = append(receivedShapes, shape)
 		}
@@ -414,13 +415,7 @@ func TestGenerateDiagram_CircleNode(t *testing.T) {
 	})
 
 	// Check that a circle shape was created
-	hasCircle := false
-	for _, shape := range receivedShapes {
-		if shape == "circle" {
-			hasCircle = true
-			break
-		}
-	}
+	hasCircle := slices.Contains(receivedShapes, "circle")
 	if !hasCircle {
 		t.Errorf("expected circle shape, got shapes: %v", receivedShapes)
 	}

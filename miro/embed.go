@@ -13,18 +13,18 @@ import (
 
 // buildCreateEmbedBody assembles the POST body for an embed create,
 // defaulting the mode to inline.
-func buildCreateEmbedBody(args CreateEmbedArgs) map[string]interface{} {
+func buildCreateEmbedBody(args CreateEmbedArgs) map[string]any {
 	mode := args.Mode
 	if mode == "" {
 		mode = "inline"
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"url":  args.URL,
 			"mode": mode,
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
@@ -35,7 +35,7 @@ func buildCreateEmbedBody(args CreateEmbedArgs) map[string]interface{} {
 		reqBody["geometry"] = geo
 	}
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{
+		reqBody["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -46,12 +46,12 @@ func buildCreateEmbedBody(args CreateEmbedArgs) map[string]interface{} {
 // embeds with fixed aspect ratio (like YouTube), only one of width/height is
 // sent and Miro calculates the other; sending both causes an error. Nil when
 // neither is specified, letting Miro use defaults.
-func embedCreateGeometry(args CreateEmbedArgs) map[string]interface{} {
+func embedCreateGeometry(args CreateEmbedArgs) map[string]any {
 	if args.Width > 0 {
-		return map[string]interface{}{"width": args.Width}
+		return map[string]any{"width": args.Width}
 	}
 	if args.Height > 0 {
-		return map[string]interface{}{"height": args.Height}
+		return map[string]any{"height": args.Height}
 	}
 	return nil
 }
@@ -90,8 +90,8 @@ func (c *Client) CreateEmbed(ctx context.Context, args CreateEmbedArgs) (CreateE
 
 // buildWHGeometry returns a geometry map containing width and/or height when
 // either is set.
-func buildWHGeometry(width, height *float64) map[string]interface{} {
-	geom := make(map[string]interface{})
+func buildWHGeometry(width, height *float64) map[string]any {
+	geom := make(map[string]any)
 	if width != nil {
 		geom["width"] = *width
 	}
@@ -105,10 +105,10 @@ func buildWHGeometry(width, height *float64) map[string]interface{} {
 }
 
 // buildUpdateEmbedBody assembles the PATCH body for an embed update.
-func buildUpdateEmbedBody(args UpdateEmbedArgs) map[string]interface{} {
-	reqBody := make(map[string]interface{})
+func buildUpdateEmbedBody(args UpdateEmbedArgs) map[string]any {
+	reqBody := make(map[string]any)
 
-	data := make(map[string]interface{})
+	data := make(map[string]any)
 	if args.URL != nil {
 		data["url"] = *args.URL
 	}

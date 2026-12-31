@@ -33,11 +33,11 @@ type apiCall struct {
 	baseURL string
 	method  string
 	path    string
-	body    interface{}
+	body    any
 }
 
 // request makes an authenticated request to the Miro API with retry support.
-func (c *Client) request(ctx context.Context, method, path string, body interface{}) ([]byte, error) {
+func (c *Client) request(ctx context.Context, method, path string, body any) ([]byte, error) {
 	return c.requestAt(ctx, apiCall{baseURL: c.baseURL, method: method, path: path, body: body})
 }
 
@@ -129,7 +129,7 @@ func (c *Client) waitForRateLimit(ctx context.Context) error {
 }
 
 // marshalRequestBody serializes body to JSON if non-nil.
-func marshalRequestBody(body interface{}) ([]byte, error) {
+func marshalRequestBody(body any) ([]byte, error) {
 	if body == nil {
 		return nil, nil
 	}
@@ -342,13 +342,13 @@ func (c *Client) versionedBaseURL(productionURL string) string {
 
 // requestExperimental makes a request to the v2-experimental API endpoints.
 // Used for features that are not yet in the stable v2 API (e.g., mindmaps).
-func (c *Client) requestExperimental(ctx context.Context, method, path string, body interface{}) ([]byte, error) {
+func (c *Client) requestExperimental(ctx context.Context, method, path string, body any) ([]byte, error) {
 	return c.requestAt(ctx, apiCall{baseURL: c.versionedBaseURL(ExperimentalBaseURL), method: method, path: path, body: body})
 }
 
 // requestV1 makes a request to the legacy v1 API. Only token introspection
 // (GET /v1/oauth-token) still lives there; everything else is v2.
-func (c *Client) requestV1(ctx context.Context, method, path string, body interface{}) ([]byte, error) {
+func (c *Client) requestV1(ctx context.Context, method, path string, body any) ([]byte, error) {
 	return c.requestAt(ctx, apiCall{baseURL: c.versionedBaseURL(V1BaseURL), method: method, path: path, body: body})
 }
 
@@ -357,16 +357,16 @@ func (c *Client) requestV1(ctx context.Context, method, path string, body interf
 // =============================================================================
 
 // getCached retrieves a cached value if valid.
-func (c *Client) getCached(key string) (interface{}, bool) {
+func (c *Client) getCached(key string) (any, bool) {
 	return c.cache.Get(key)
 }
 
 // setCache stores a value in the cache with default TTL (BoardTTL).
-func (c *Client) setCache(key string, data interface{}) {
+func (c *Client) setCache(key string, data any) {
 	c.cache.Set(key, data, c.cacheConfig.BoardTTL)
 }
 
 // setCacheWithTTL stores a value in the cache with custom TTL.
-func (c *Client) setCacheWithTTL(key string, data interface{}, ttl time.Duration) {
+func (c *Client) setCacheWithTTL(key string, data any, ttl time.Duration) {
 	c.cache.Set(key, data, ttl)
 }

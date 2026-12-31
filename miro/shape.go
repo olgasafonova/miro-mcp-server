@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 )
 
@@ -46,25 +47,25 @@ func (c shapeCoreBody) dimensions() (float64, float64) {
 // buildShapeBaseBody assembles the data + position + geometry + parent sections
 // shared by CreateShape and CreateShapeExperimental. The caller adds its own
 // style block before sending.
-func buildShapeBaseBody(c shapeCoreBody) map[string]interface{} {
+func buildShapeBaseBody(c shapeCoreBody) map[string]any {
 	width, height := c.dimensions()
-	body := map[string]interface{}{
-		"data": map[string]interface{}{
+	body := map[string]any{
+		"data": map[string]any{
 			"shape":   c.shape,
 			"content": c.content,
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      c.x,
 			"y":      c.y,
 			"origin": "center",
 		},
-		"geometry": map[string]interface{}{
+		"geometry": map[string]any{
 			"width":  width,
 			"height": height,
 		},
 	}
 	if c.parentID != "" {
-		body["parent"] = map[string]interface{}{"id": c.parentID}
+		body["parent"] = map[string]any{"id": c.parentID}
 	}
 	return body
 }
@@ -80,7 +81,7 @@ type shapeColorSpec struct {
 // applyOptionalColor normalizes the supplied color and stores it under styleKey
 // in the style map when the input is non-empty. errorTag is used to wrap any
 // normalization error (e.g. "color", "fill_color", "border_color").
-func applyOptionalColor(style map[string]interface{}, spec shapeColorSpec) error {
+func applyOptionalColor(style map[string]any, spec shapeColorSpec) error {
 	if spec.value == "" {
 		return nil
 	}
@@ -94,8 +95,8 @@ func applyOptionalColor(style map[string]interface{}, spec shapeColorSpec) error
 
 // buildShapeStyle assembles a style map from a slice of optional color slots.
 // Empty values are skipped; the first normalization error short-circuits.
-func buildShapeStyle(specs []shapeColorSpec) (map[string]interface{}, error) {
-	style := make(map[string]interface{})
+func buildShapeStyle(specs []shapeColorSpec) (map[string]any, error) {
+	style := make(map[string]any)
 	for _, spec := range specs {
 		if err := applyOptionalColor(style, spec); err != nil {
 			return nil, err
@@ -106,7 +107,7 @@ func buildShapeStyle(specs []shapeColorSpec) (map[string]interface{}, error) {
 
 // buildCreateShapeStyle assembles the style block for the standard CreateShape
 // endpoint, where Color maps to fillColor and TextColor maps to color (text).
-func buildCreateShapeStyle(color, textColor string) (map[string]interface{}, error) {
+func buildCreateShapeStyle(color, textColor string) (map[string]any, error) {
 	return buildShapeStyle([]shapeColorSpec{
 		{"fillColor", "color", color},
 		{"color", "text_color", textColor},
@@ -115,7 +116,7 @@ func buildCreateShapeStyle(color, textColor string) (map[string]interface{}, err
 
 // buildExperimentalShapeStyle assembles the style block for the v2-experimental
 // endpoint, where FillColor maps to fillColor and BorderColor maps to borderColor.
-func buildExperimentalShapeStyle(fillColor, borderColor string) (map[string]interface{}, error) {
+func buildExperimentalShapeStyle(fillColor, borderColor string) (map[string]any, error) {
 	return buildShapeStyle([]shapeColorSpec{
 		{"fillColor", "fill_color", fillColor},
 		{"borderColor", "border_color", borderColor},
@@ -138,7 +139,7 @@ var shapeFontColorField = colorField{styleKey: "fontColor", errorTag: "text_colo
 // applyOptionalColorPtr is the *string variant of applyOptionalColor used by
 // PATCH-style endpoints where a nil pointer means "leave field unchanged".
 // It delegates to applyOptionalColor after dereferencing.
-func applyOptionalColorPtr(style map[string]interface{}, field colorField, value *string) error {
+func applyOptionalColorPtr(style map[string]any, field colorField, value *string) error {
 	if value == nil {
 		return nil
 	}
@@ -170,22 +171,20 @@ var shapeTextAlignVerticalField = enumField{
 
 // applyOptionalEnum validates value against field.allowed and stores it under
 // field.styleKey when non-empty.
-func applyOptionalEnum(style map[string]interface{}, field enumField, value string) error {
+func applyOptionalEnum(style map[string]any, field enumField, value string) error {
 	if value == "" {
 		return nil
 	}
-	for _, a := range field.allowed {
-		if value == a {
-			style[field.styleKey] = value
-			return nil
-		}
+	if slices.Contains(field.allowed, value) {
+		style[field.styleKey] = value
+		return nil
 	}
 	return fmt.Errorf("%s: must be one of %v, got %q", field.errorTag, field.allowed, value)
 }
 
 // applyOptionalEnumPtr is the *string variant for PATCH-style updates where a
 // nil pointer means "leave field unchanged".
-func applyOptionalEnumPtr(style map[string]interface{}, field enumField, value *string) error {
+func applyOptionalEnumPtr(style map[string]any, field enumField, value *string) error {
 	if value == nil {
 		return nil
 	}
@@ -203,7 +202,7 @@ const (
 // style map after validation, centering the text when the caller left them out.
 // Used by CreateShape and the native bulk create. Updates go through
 // applyShapeTextAlignPtr, which must not add a default.
-func applyCreateShapeTextAlign(style map[string]interface{}, textAlign, textAlignVertical string) error {
+func applyCreateShapeTextAlign(style map[string]any, textAlign, textAlignVertical string) error {
 	horizontal := cmp.Or(textAlign, defaultShapeTextAlign)
 	if err := applyOptionalEnum(style, shapeTextAlignField, horizontal); err != nil {
 		return err
@@ -214,7 +213,7 @@ func applyCreateShapeTextAlign(style map[string]interface{}, textAlign, textAlig
 
 // applyShapeTextAlignPtr is the *string variant for PATCH-style updates. A
 // field left out keeps what the shape already has.
-func applyShapeTextAlignPtr(style map[string]interface{}, textAlign, textAlignVertical *string) error {
+func applyShapeTextAlignPtr(style map[string]any, textAlign, textAlignVertical *string) error {
 	if err := applyOptionalEnumPtr(style, shapeTextAlignField, textAlign); err != nil {
 		return err
 	}
@@ -223,12 +222,12 @@ func applyShapeTextAlignPtr(style map[string]interface{}, textAlign, textAlignVe
 
 // shapeRequestFunc is the signature of c.request and c.requestExperimental.
 // Used by executeShapeCreate to dispatch to the chosen API surface.
-type shapeRequestFunc func(ctx context.Context, method, path string, body interface{}) ([]byte, error)
+type shapeRequestFunc func(ctx context.Context, method, path string, body any) ([]byte, error)
 
 // shapeCreateExec bundles the per-call inputs to executeShapeCreate.
 type shapeCreateExec struct {
 	core          shapeCoreBody
-	style         map[string]interface{}
+	style         map[string]any
 	requestFunc   shapeRequestFunc
 	successFormat string // fmt format with one %s for the shape name
 }
@@ -356,8 +355,8 @@ func (c *Client) CreateFlowchartShape(ctx context.Context, args CreateFlowchartS
 
 // buildShapeUpdateData assembles the "data" section for an UpdateShape call.
 // Returns nil when nothing to update so the caller can omit the key entirely.
-func buildShapeUpdateData(args UpdateShapeArgs) map[string]interface{} {
-	data := make(map[string]interface{})
+func buildShapeUpdateData(args UpdateShapeArgs) map[string]any {
+	data := make(map[string]any)
 	if args.Content != nil {
 		data["content"] = *args.Content
 	}
@@ -373,8 +372,8 @@ func buildShapeUpdateData(args UpdateShapeArgs) map[string]interface{} {
 // buildShapeUpdateStyle assembles the "style" section for an UpdateShape call.
 // Returns nil when no style fields are supplied. The standard shapes endpoint
 // uses fillColor + fontColor (note: fontColor here, not color as in CreateShape).
-func buildShapeUpdateStyle(args UpdateShapeArgs) (map[string]interface{}, error) {
-	style := make(map[string]interface{})
+func buildShapeUpdateStyle(args UpdateShapeArgs) (map[string]any, error) {
+	style := make(map[string]any)
 	if err := applyOptionalColorPtr(style, shapeFillColorField, args.Color); err != nil {
 		return nil, err
 	}
@@ -392,8 +391,8 @@ func buildShapeUpdateStyle(args UpdateShapeArgs) (map[string]interface{}, error)
 
 // buildUpdateShapeBody assembles the PATCH body for UpdateShape, including
 // only the sections the caller supplied. Returns an empty map when nothing to update.
-func buildUpdateShapeBody(args UpdateShapeArgs) (map[string]interface{}, error) {
-	reqBody := make(map[string]interface{})
+func buildUpdateShapeBody(args UpdateShapeArgs) (map[string]any, error) {
+	reqBody := make(map[string]any)
 
 	if data := buildShapeUpdateData(args); data != nil {
 		reqBody["data"] = data

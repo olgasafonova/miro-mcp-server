@@ -83,7 +83,7 @@ func TestItemTypeFilter_ConnectorNamesTheRightTool(t *testing.T) {
 	client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("request sent to Miro: %s", r.URL)
 		w.WriteHeader(http.StatusBadRequest)
-		writeJSON(w, map[string]interface{}{"status": 400, "message": "Bad Request"})
+		writeJSON(w, map[string]any{"status": 400, "message": "Bad Request"})
 	})
 
 	for _, itemType := range []string{"connector", "Connector"} {
@@ -108,7 +108,7 @@ func TestItemTypeFilter_OtherTypesReachMiro(t *testing.T) {
 		var sent string
 		client := newItemTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 			sent = r.URL.Query().Get("type")
-			writeJSON(w, map[string]interface{}{"data": []interface{}{}, "size": 0})
+			writeJSON(w, map[string]any{"data": []any{}, "size": 0})
 		})
 
 		for name, call := range itemTypeFilterCalls(client, itemType) {

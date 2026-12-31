@@ -86,8 +86,8 @@ func validateCodeWidgetData(f codeWidgetWriteFields) error {
 
 // buildCodeWidgetData assembles the data block from optional fields; returns
 // nil when no data field is set.
-func buildCodeWidgetData(code, language, title string, lineNumbersVisible *bool) map[string]interface{} {
-	data := map[string]interface{}{}
+func buildCodeWidgetData(code, language, title string, lineNumbersVisible *bool) map[string]any {
+	data := map[string]any{}
 	if code != "" {
 		data["code"] = code
 	}
@@ -143,8 +143,8 @@ func validateOptionalParentID(parentID string) error {
 
 // buildCodeWidgetWriteBody assembles the data/geometry/parent fields shared
 // by create and update request bodies.
-func buildCodeWidgetWriteBody(data, geo map[string]interface{}, f codeWidgetWriteFields) map[string]interface{} {
-	reqBody := map[string]interface{}{}
+func buildCodeWidgetWriteBody(data, geo map[string]any, f codeWidgetWriteFields) map[string]any {
+	reqBody := map[string]any{}
 	if data != nil {
 		reqBody["data"] = data
 	}
@@ -152,7 +152,7 @@ func buildCodeWidgetWriteBody(data, geo map[string]interface{}, f codeWidgetWrit
 		reqBody["geometry"] = geo
 	}
 	if f.parentID != "" {
-		reqBody["parent"] = map[string]interface{}{"id": f.parentID}
+		reqBody["parent"] = map[string]any{"id": f.parentID}
 	}
 	return reqBody
 }
@@ -160,14 +160,14 @@ func buildCodeWidgetWriteBody(data, geo map[string]interface{}, f codeWidgetWrit
 // buildCreateCodeWidgetBody assembles the request body for a create call.
 // Create runs after validation, so the code field (and thus the data block)
 // is always present.
-func buildCreateCodeWidgetBody(args CreateCodeWidgetArgs) map[string]interface{} {
+func buildCreateCodeWidgetBody(args CreateCodeWidgetArgs) map[string]any {
 	reqBody := buildCodeWidgetWriteBody(
 		buildCodeWidgetData(args.Code, args.Language, args.Title, args.LineNumbersVisible),
 		buildCodeWidgetGeometry(args.Width, args.Height),
 		args.writeFields(),
 	)
 	if args.X != 0 || args.Y != 0 {
-		reqBody["position"] = map[string]interface{}{
+		reqBody["position"] = map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
@@ -223,11 +223,11 @@ func (c *Client) CreateCodeWidget(ctx context.Context, args CreateCodeWidgetArgs
 
 // buildCodeWidgetGeometry assembles the geometry block; nil when neither
 // dimension is set.
-func buildCodeWidgetGeometry(width, height *float64) map[string]interface{} {
+func buildCodeWidgetGeometry(width, height *float64) map[string]any {
 	if width == nil && height == nil {
 		return nil
 	}
-	geo := map[string]interface{}{}
+	geo := map[string]any{}
 	if width != nil {
 		geo["width"] = *width
 	}
@@ -248,7 +248,7 @@ func validateUpdateCodeWidgetArgs(args UpdateCodeWidgetArgs) error {
 
 // buildUpdateCodeWidgetBody assembles the request body for an update call;
 // empty map means no updatable field was supplied.
-func buildUpdateCodeWidgetBody(args UpdateCodeWidgetArgs) map[string]interface{} {
+func buildUpdateCodeWidgetBody(args UpdateCodeWidgetArgs) map[string]any {
 	return buildCodeWidgetWriteBody(
 		buildCodeWidgetData(args.Code, args.Language, args.Title, args.LineNumbersVisible),
 		buildCodeWidgetGeometry(args.Width, args.Height),
@@ -291,7 +291,7 @@ func (c *Client) MoveCodeWidget(ctx context.Context, args MoveCodeWidgetArgs) (M
 		return MoveCodeWidgetResult{}, fmt.Errorf("invalid item_id: %w", err)
 	}
 
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"x":      args.X,
 		"y":      args.Y,
 		"origin": "center",

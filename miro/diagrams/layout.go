@@ -211,7 +211,7 @@ func orderLayers(diagram *Diagram, layers map[int][]string) {
 	nodePos := initialBarycenter(layers, layerNums)
 
 	const barycenterIterations = 4
-	for iter := 0; iter < barycenterIterations; iter++ {
+	for range barycenterIterations {
 		// Forward pass: order by predecessors.
 		for i := 1; i < len(layerNums); i++ {
 			reorderLayer(layers[layerNums[i]], adj.incoming, nodePos)

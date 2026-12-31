@@ -163,21 +163,21 @@ func TestToolMethodsUnique(t *testing.T) {
 func TestPtrHelper(t *testing.T) {
 	// Test with int
 	intVal := 42
-	intPtr := ptr(intVal)
+	intPtr := new(intVal)
 	if *intPtr != 42 {
 		t.Errorf("ptr(42) = %d, want 42", *intPtr)
 	}
 
 	// Test with string
 	strVal := "test"
-	strPtr := ptr(strVal)
+	strPtr := new(strVal)
 	if *strPtr != "test" {
 		t.Errorf("ptr(\"test\") = %q, want \"test\"", *strPtr)
 	}
 
 	// Test with bool
 	boolVal := true
-	boolPtr := ptr(boolVal)
+	boolPtr := new(boolVal)
 	if *boolPtr != true {
 		t.Errorf("ptr(true) = %v, want true", *boolPtr)
 	}

@@ -53,9 +53,9 @@ func TestUploadImage_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":   "image-upload-123",
-			"data": map[string]interface{}{"title": "diagram.png"},
+			"data": map[string]any{"title": "diagram.png"},
 		})
 	}))
 	defer server.Close()
@@ -81,7 +81,7 @@ func TestUploadImage_Success(t *testing.T) {
 func TestUploadImage_WithPositionAndParent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"id": "image-upload-123"})
+		json.NewEncoder(w).Encode(map[string]any{"id": "image-upload-123"})
 	}))
 	defer server.Close()
 

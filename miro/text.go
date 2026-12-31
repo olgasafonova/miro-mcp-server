@@ -14,12 +14,12 @@ import (
 
 // buildCreateTextBody assembles the POST body for a text create, including
 // the optional style, geometry, and parent sections.
-func buildCreateTextBody(args CreateTextArgs) (map[string]interface{}, error) {
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+func buildCreateTextBody(args CreateTextArgs) (map[string]any, error) {
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"content": args.Content,
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
@@ -35,12 +35,12 @@ func buildCreateTextBody(args CreateTextArgs) (map[string]interface{}, error) {
 	}
 
 	if args.Width > 0 {
-		reqBody["geometry"] = map[string]interface{}{
+		reqBody["geometry"] = map[string]any{
 			"width": args.Width,
 		}
 	}
 	if args.ParentID != "" {
-		reqBody["parent"] = map[string]interface{}{
+		reqBody["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -49,7 +49,7 @@ func buildCreateTextBody(args CreateTextArgs) (map[string]interface{}, error) {
 
 // buildCreateTextStyle assembles the optional style block for a text create
 // by lifting the set fields into the shared optional-style builder.
-func buildCreateTextStyle(args CreateTextArgs) (map[string]interface{}, error) {
+func buildCreateTextStyle(args CreateTextArgs) (map[string]any, error) {
 	var fontSize *int
 	if args.FontSize > 0 {
 		fontSize = &args.FontSize
@@ -63,8 +63,8 @@ func buildCreateTextStyle(args CreateTextArgs) (map[string]interface{}, error) {
 
 // textStyle builds a style map from the optional font size, alignment, and
 // color shared by text create and update.
-func textStyle(fontSize *int, textAlign, color *string) (map[string]interface{}, error) {
-	style := make(map[string]interface{})
+func textStyle(fontSize *int, textAlign, color *string) (map[string]any, error) {
+	style := make(map[string]any)
 	if fontSize != nil {
 		style["fontSize"] = strconv.Itoa(*fontSize)
 	}
@@ -117,16 +117,16 @@ func (c *Client) CreateText(ctx context.Context, args CreateTextArgs) (CreateTex
 }
 
 // buildTextStyleSection returns the optional "style" map for a text update.
-func buildTextStyleSection(args UpdateTextArgs) (map[string]interface{}, error) {
+func buildTextStyleSection(args UpdateTextArgs) (map[string]any, error) {
 	return textStyle(args.FontSize, args.TextAlign, args.Color)
 }
 
 // buildPositionSection returns the optional "position" map when X or Y is set.
-func buildPositionSection(x, y *float64) map[string]interface{} {
+func buildPositionSection(x, y *float64) map[string]any {
 	if x == nil && y == nil {
 		return nil
 	}
-	pos := map[string]interface{}{"origin": "center"}
+	pos := map[string]any{"origin": "center"}
 	if x != nil {
 		pos["x"] = *x
 	}
@@ -138,7 +138,7 @@ func buildPositionSection(x, y *float64) map[string]interface{} {
 
 // applyParentField sets the "parent" key on reqBody if parentID is non-nil.
 // An empty string clears the parent (assigns nil).
-func applyParentField(reqBody map[string]interface{}, parentID *string) {
+func applyParentField(reqBody map[string]any, parentID *string) {
 	if parentID == nil {
 		return
 	}
@@ -146,15 +146,15 @@ func applyParentField(reqBody map[string]interface{}, parentID *string) {
 		reqBody["parent"] = nil
 		return
 	}
-	reqBody["parent"] = map[string]interface{}{"id": *parentID}
+	reqBody["parent"] = map[string]any{"id": *parentID}
 }
 
 // buildUpdateTextBody assembles the full PATCH body for a text update.
-func buildUpdateTextBody(args UpdateTextArgs) (map[string]interface{}, error) {
-	reqBody := make(map[string]interface{})
+func buildUpdateTextBody(args UpdateTextArgs) (map[string]any, error) {
+	reqBody := make(map[string]any)
 
 	if args.Content != nil {
-		reqBody["data"] = map[string]interface{}{"content": *args.Content}
+		reqBody["data"] = map[string]any{"content": *args.Content}
 	}
 
 	style, err := buildTextStyleSection(args)
@@ -170,7 +170,7 @@ func buildUpdateTextBody(args UpdateTextArgs) (map[string]interface{}, error) {
 	}
 
 	if args.Width != nil {
-		reqBody["geometry"] = map[string]interface{}{"width": *args.Width}
+		reqBody["geometry"] = map[string]any{"width": *args.Width}
 	}
 
 	applyParentField(reqBody, args.ParentID)

@@ -13,7 +13,7 @@ import (
 // Miro under the name and in the place its API expects.
 func TestOptionalArgumentsReachMiro(t *testing.T) {
 	x, y, width := 10.0, 20.0, 300.0
-	link := strPtr("https://example.com/new")
+	link := new("https://example.com/new")
 	center := map[string]any{"x": x, "y": y, "origin": "center"}
 	onlyWidth := map[string]any{"width": width}
 	tests := []struct {

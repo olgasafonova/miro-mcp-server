@@ -157,7 +157,7 @@ func TestBuildHTTPMux_RoutesUnauthenticated(t *testing.T) {
 			t.Errorf("Cache-Control = %q, want no-store", cc)
 		}
 
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Errorf("health body is not JSON: %v", err)
 		}
@@ -281,7 +281,7 @@ func TestBuildHealthHandler_DeepQueryParam(t *testing.T) {
 		if rec.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("%s: Cache-Control = %q, want no-store", q, rec.Header().Get("Cache-Control"))
 		}
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Errorf("%s: body is not JSON: %v", q, err)
 		}

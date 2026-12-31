@@ -5,6 +5,7 @@ package prompts
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -291,19 +292,20 @@ func (r *Registry) handleKanban(ctx context.Context, req *mcp.GetPromptRequest) 
 		columns = splitColumns(columnsArg)
 	}
 
-	prompt := fmt.Sprintf(`Create a kanban board named "%s" with the following columns:
+	var prompt strings.Builder
+	prompt.WriteString(fmt.Sprintf(`Create a kanban board named "%s" with the following columns:
 
 1. Create a new board named "%s" using miro_create_board
 
-2. Create %d frames arranged horizontally (width: 400, height: 800, spacing: 50):`, boardName, boardName, len(columns))
+2. Create %d frames arranged horizontally (width: 400, height: 800, spacing: 50):`, boardName, boardName, len(columns)))
 
 	for i, col := range columns {
 		color := getColumnColor(i)
-		prompt += fmt.Sprintf(`
-   - "%s" at x: %d (%s background)`, col, i*450, color)
+		prompt.WriteString(fmt.Sprintf(`
+   - "%s" at x: %d (%s background)`, col, i*450, color))
 	}
 
-	prompt += `
+	prompt.WriteString(`
 
 3. Add column header text above each frame (font_size: 24)
 
@@ -311,14 +313,14 @@ func (r *Registry) handleKanban(ctx context.Context, req *mcp.GetPromptRequest) 
 
 5. Add 2-3 sample sticky notes in the first column (To Do or equivalent)
 
-6. Return the board URL when complete.`
+6. Return the board URL when complete.`)
 
 	return &mcp.GetPromptResult{
 		Description: "Instructions to create a kanban board",
 		Messages: []*mcp.PromptMessage{
 			{
 				Role:    "user",
-				Content: &mcp.TextContent{Text: prompt},
+				Content: &mcp.TextContent{Text: prompt.String()},
 			},
 		},
 	}, nil

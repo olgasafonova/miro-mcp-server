@@ -68,8 +68,7 @@ func categorizeBulkError(index int, itemID string, err error) BulkItemError {
 		Message: err.Error(),
 	}
 
-	var apiErr *APIError
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*APIError](err); ok {
 		cat := categorizeAPIStatus(apiErr.StatusCode)
 		bulkErr.StatusCode = apiErr.StatusCode
 		bulkErr.ErrorType = cat.errorType
@@ -77,8 +76,7 @@ func categorizeBulkError(index int, itemID string, err error) BulkItemError {
 		return bulkErr
 	}
 
-	var valErr *ValidationError
-	if errors.As(err, &valErr) {
+	if _, ok := errors.AsType[*ValidationError](err); ok {
 		bulkErr.ErrorType = "validation"
 		bulkErr.IsRetriable = false
 		return bulkErr

@@ -43,9 +43,9 @@ import (
 // re-deriving the mapping. That is what keeps a bulk-created sticky identical to
 // a singly-created one — in particular the sticky colour vocabulary, which is a
 // named-value enum the API rejects hex for.
-func bulkCreateItemBody(boardID string, item BulkCreateItem) (map[string]interface{}, error) {
+func bulkCreateItemBody(boardID string, item BulkCreateItem) (map[string]any, error) {
 	var (
-		body map[string]interface{}
+		body map[string]any
 		err  error
 	)
 
@@ -107,7 +107,7 @@ func bulkCreateItemBody(boardID string, item BulkCreateItem) (map[string]interfa
 // position, geometry and parent; style is assembled separately and
 // attached. Reusing these three helpers rather than re-deriving is what
 // keeps colour normalization and text alignment identical across paths.
-func bulkShapeBody(boardID string, item BulkCreateItem) (map[string]interface{}, error) {
+func bulkShapeBody(boardID string, item BulkCreateItem) (map[string]any, error) {
 	shapeArgs := CreateShapeArgs{
 		BoardID:           boardID,
 		Shape:             item.Shape,
@@ -148,8 +148,8 @@ func bulkShapeBody(boardID string, item BulkCreateItem) (map[string]interface{},
 // All-or-nothing on purpose: the endpoint is transactional, so sending a partial
 // batch would silently drop the unmappable items. The caller falls back to the
 // fan-out instead, where each bad item is reported individually.
-func buildNativeBulkBody(boardID string, items []BulkCreateItem) ([]map[string]interface{}, error) {
-	bodies := make([]map[string]interface{}, 0, len(items))
+func buildNativeBulkBody(boardID string, items []BulkCreateItem) ([]map[string]any, error) {
+	bodies := make([]map[string]any, 0, len(items))
 	for i, item := range items {
 		body, err := bulkCreateItemBody(boardID, item)
 		if err != nil {

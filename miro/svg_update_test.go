@@ -118,7 +118,7 @@ func newRoutingCreateServer(paths *[]string) *httptest.Server {
 		*paths = append(*paths, r.Method+" "+r.URL.Path)
 		n++
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"id": "item-" + string(rune('0'+n))})
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "item-" + string(rune('0'+n))})
 	}))
 }
 
@@ -196,25 +196,25 @@ func TestCreateFromSVG_UnresolvedConnectorReferenceSkipped(t *testing.T) {
 // recordedRequest captures one request the update server saw.
 type recordedRequest struct {
 	method, path string
-	body         map[string]interface{}
+	body         map[string]any
 }
 
 // newUpdateServer records method, path and JSON body of every request. Paths
 // listed in failPaths answer 404.
 func newUpdateServer(reqs *[]recordedRequest, failPaths ...string) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]interface{}
+		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		*reqs = append(*reqs, recordedRequest{method: r.Method, path: r.URL.Path, body: body})
 		w.Header().Set("Content-Type", "application/json")
 		for _, fp := range failPaths {
 			if strings.HasSuffix(r.URL.Path, fp) {
 				w.WriteHeader(http.StatusNotFound)
-				_ = json.NewEncoder(w).Encode(map[string]interface{}{"message": "not found"})
+				_ = json.NewEncoder(w).Encode(map[string]any{"message": "not found"})
 				return
 			}
 		}
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"id": "new-1"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "new-1"})
 	}))
 }
 
@@ -356,29 +356,29 @@ func TestUpdateFromSVG_MalformedDocumentFailsWhole(t *testing.T) {
 // Frame-scoped read
 // =============================================================================
 
-func newFrameScopedServer(children []map[string]interface{}) *httptest.Server {
+func newFrameScopedServer(children []map[string]any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if strings.Contains(r.URL.Path, "/frames/") {
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			_ = json.NewEncoder(w).Encode(map[string]any{
 				"id":       "f1",
-				"data":     map[string]interface{}{"title": "Zone A"},
-				"position": map[string]interface{}{"x": 500.0, "y": 400.0},
-				"geometry": map[string]interface{}{"width": 800.0, "height": 600.0},
+				"data":     map[string]any{"title": "Zone A"},
+				"position": map[string]any{"x": 500.0, "y": 400.0},
+				"geometry": map[string]any{"width": 800.0, "height": 600.0},
 			})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": children, "cursor": ""})
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": children, "cursor": ""})
 	}))
 }
 
 func TestReadBoardSVG_FrameScoped(t *testing.T) {
-	server := newFrameScopedServer([]map[string]interface{}{
+	server := newFrameScopedServer([]map[string]any{
 		{
 			"id": "s1", "type": "sticky_note",
-			"position": map[string]interface{}{"x": 100.0, "y": 120.0},
-			"geometry": map[string]interface{}{"width": 200.0, "height": 200.0},
-			"data":     map[string]interface{}{"content": "<p>Child sticky</p>"},
+			"position": map[string]any{"x": 100.0, "y": 120.0},
+			"geometry": map[string]any{"width": 200.0, "height": 200.0},
+			"data":     map[string]any{"content": "<p>Child sticky</p>"},
 		},
 	})
 	defer server.Close()
@@ -452,28 +452,28 @@ func TestUpdateFromSVG_PartialGeometryFailsThatItem(t *testing.T) {
 // newPagedFrameServer serves the frame plus two pages of children linked by a
 // cursor.
 func newPagedFrameServer() *httptest.Server {
-	child := func(id string, x float64) map[string]interface{} {
-		return map[string]interface{}{
+	child := func(id string, x float64) map[string]any {
+		return map[string]any{
 			"id": id, "type": "sticky_note",
-			"position": map[string]interface{}{"x": x, "y": 100.0},
-			"geometry": map[string]interface{}{"width": 100.0, "height": 100.0},
-			"data":     map[string]interface{}{"content": "<p>s</p>"},
+			"position": map[string]any{"x": x, "y": 100.0},
+			"geometry": map[string]any{"width": 100.0, "height": 100.0},
+			"data":     map[string]any{"content": "<p>s</p>"},
 		}
 	}
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if strings.Contains(r.URL.Path, "/frames/") {
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			_ = json.NewEncoder(w).Encode(map[string]any{
 				"id":       "f1",
-				"geometry": map[string]interface{}{"width": 800.0, "height": 600.0},
+				"geometry": map[string]any{"width": 800.0, "height": 600.0},
 			})
 			return
 		}
 		if r.URL.Query().Get("cursor") == "page2" {
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{child("s2", 300.0)}, "cursor": ""})
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": []any{child("s2", 300.0)}, "cursor": ""})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": []interface{}{child("s1", 100.0)}, "cursor": "page2"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": []any{child("s1", 100.0)}, "cursor": "page2"})
 	}))
 }
 

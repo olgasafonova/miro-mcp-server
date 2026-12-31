@@ -18,17 +18,17 @@ func txCheckMethod(t *testing.T, r *http.Request, want string) {
 }
 
 // txDecodeBody decodes a JSON request body into a generic map.
-func txDecodeBody(t *testing.T, r *http.Request) map[string]interface{} {
+func txDecodeBody(t *testing.T, r *http.Request) map[string]any {
 	t.Helper()
-	var body map[string]interface{}
+	var body map[string]any
 	json.NewDecoder(r.Body).Decode(&body)
 	return body
 }
 
 // txSection extracts a nested JSON object such as data, style, position, geometry, or parent.
-func txSection(t *testing.T, body map[string]interface{}, key string) map[string]interface{} {
+func txSection(t *testing.T, body map[string]any, key string) map[string]any {
 	t.Helper()
-	m, ok := body[key].(map[string]interface{})
+	m, ok := body[key].(map[string]any)
 	if !ok {
 		t.Fatalf("expected %s in request body, got %v", key, body[key])
 	}
@@ -36,7 +36,7 @@ func txSection(t *testing.T, body map[string]interface{}, key string) map[string
 }
 
 // txCheckField verifies a field of a decoded JSON object.
-func txCheckField(t *testing.T, m map[string]interface{}, field string, want interface{}) {
+func txCheckField(t *testing.T, m map[string]any, field string, want any) {
 	t.Helper()
 	if m[field] != want {
 		t.Errorf("%s = %v, want %v", field, m[field], want)
@@ -44,7 +44,7 @@ func txCheckField(t *testing.T, m map[string]interface{}, field string, want int
 }
 
 // txCheckEq verifies a single result field against its expected value.
-func txCheckEq(t *testing.T, name string, got, want interface{}) {
+func txCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -55,9 +55,9 @@ func txCheckEq(t *testing.T, name string, got, want interface{}) {
 func txServeCreated(w http.ResponseWriter, id, content string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	json.NewEncoder(w).Encode(map[string]any{
 		"id": id,
-		"data": map[string]interface{}{
+		"data": map[string]any{
 			"content": content,
 		},
 	})
@@ -176,12 +176,12 @@ func TestUpdateText_Success(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": "text123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"content": "Updated text",
 			},
-			"style": map[string]interface{}{
+			"style": map[string]any{
 				"fontSize":  "24",
 				"fontColor": "#000000",
 			},
@@ -194,7 +194,7 @@ func TestUpdateText_Success(t *testing.T) {
 	result, err := client.UpdateText(context.Background(), UpdateTextArgs{
 		BoardID:  "board123",
 		ItemID:   "text123",
-		Content:  strPtr("Updated text"),
+		Content:  new("Updated text"),
 		FontSize: &fontSize,
 	})
 
@@ -238,10 +238,10 @@ func TestUpdateText_WithAllFields(t *testing.T) {
 		txCheckField(t, txSection(t, body, "parent"), "id", "frame-abc")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id":    "text123",
-			"data":  map[string]interface{}{"content": "Updated text content"},
-			"style": map[string]interface{}{"fontSize": "18"},
+			"data":  map[string]any{"content": "Updated text content"},
+			"style": map[string]any{"fontSize": "18"},
 		})
 	}))
 	defer server.Close()

@@ -8,7 +8,7 @@ import (
 )
 
 func TestSanitizeInput(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"board_id":     "abc123",
 		"access_token": "secret123",
 		"content":      "hello",
@@ -76,7 +76,7 @@ func TestEventBuilder_WithItemCount(t *testing.T) {
 }
 
 func TestEventBuilder_WithInput(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"board_id": "abc123",
 		"content":  "test sticky",
 		"color":    "yellow",

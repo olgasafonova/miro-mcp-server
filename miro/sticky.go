@@ -52,30 +52,30 @@ func (c *Client) CreateSticky(ctx context.Context, args CreateStickyArgs) (Creat
 // instead would put the sticky colour vocabulary (normalizeStickyColor) in two
 // places, and a bulk-created sticky would drift from a singly-created one the
 // first time either side changed.
-func buildStickyCreateBody(args CreateStickyArgs) map[string]interface{} {
-	body := map[string]interface{}{
-		"data": map[string]interface{}{
+func buildStickyCreateBody(args CreateStickyArgs) map[string]any {
+	body := map[string]any{
+		"data": map[string]any{
 			"content": args.Content,
 			"shape":   "square",
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
 		},
 	}
 	if args.Color != "" {
-		body["style"] = map[string]interface{}{
+		body["style"] = map[string]any{
 			"fillColor": normalizeStickyColor(args.Color),
 		}
 	}
 	if args.Width > 0 {
-		body["geometry"] = map[string]interface{}{
+		body["geometry"] = map[string]any{
 			"width": args.Width,
 		}
 	}
 	if args.ParentID != "" {
-		body["parent"] = map[string]interface{}{
+		body["parent"] = map[string]any{
 			"id": args.ParentID,
 		}
 	}
@@ -83,10 +83,10 @@ func buildStickyCreateBody(args CreateStickyArgs) map[string]interface{} {
 }
 
 // buildUpdateStickyBody assembles the PATCH body for a sticky update.
-func buildUpdateStickyBody(args UpdateStickyArgs) map[string]interface{} {
-	reqBody := make(map[string]interface{})
+func buildUpdateStickyBody(args UpdateStickyArgs) map[string]any {
+	reqBody := make(map[string]any)
 
-	data := make(map[string]interface{})
+	data := make(map[string]any)
 	if args.Content != nil {
 		data["content"] = *args.Content
 	}
@@ -98,7 +98,7 @@ func buildUpdateStickyBody(args UpdateStickyArgs) map[string]interface{} {
 	}
 
 	if args.Color != nil {
-		reqBody["style"] = map[string]interface{}{"fillColor": *args.Color}
+		reqBody["style"] = map[string]any{"fillColor": *args.Color}
 	}
 
 	if pos := buildPositionSection(args.X, args.Y); pos != nil {
@@ -106,7 +106,7 @@ func buildUpdateStickyBody(args UpdateStickyArgs) map[string]interface{} {
 	}
 
 	if args.Width != nil {
-		reqBody["geometry"] = map[string]interface{}{"width": *args.Width}
+		reqBody["geometry"] = map[string]any{"width": *args.Width}
 	}
 
 	applyParentField(reqBody, args.ParentID)

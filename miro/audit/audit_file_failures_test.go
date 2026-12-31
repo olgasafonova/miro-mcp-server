@@ -23,7 +23,7 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errDiskFull }
 
 // unwritableEvent can't be turned into JSON.
 func unwritableEvent() Event {
-	return Event{ID: "bad", Tool: "miro_test", Input: map[string]interface{}{"ch": make(chan int)}}
+	return Event{ID: "bad", Tool: "miro_test", Input: map[string]any{"ch": make(chan int)}}
 }
 
 // readOnlyDir returns a folder that no file can be created in.

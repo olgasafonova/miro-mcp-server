@@ -214,7 +214,7 @@ func TestCache_Eviction(t *testing.T) {
 	cache := NewCache(config)
 
 	// Fill cache beyond capacity
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		cache.Set("key"+string(rune('0'+i)), "value", time.Minute)
 	}
 

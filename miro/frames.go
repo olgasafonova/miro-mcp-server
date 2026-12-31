@@ -28,17 +28,17 @@ func (c *Client) CreateFrame(ctx context.Context, args CreateFrameArgs) (CreateF
 		height = 600
 	}
 
-	reqBody := map[string]interface{}{
-		"data": map[string]interface{}{
+	reqBody := map[string]any{
+		"data": map[string]any{
 			"title":  args.Title,
 			"format": "custom",
 		},
-		"position": map[string]interface{}{
+		"position": map[string]any{
 			"x":      args.X,
 			"y":      args.Y,
 			"origin": "center",
 		},
-		"geometry": map[string]interface{}{
+		"geometry": map[string]any{
 			"width":  width,
 			"height": height,
 		},
@@ -49,7 +49,7 @@ func (c *Client) CreateFrame(ctx context.Context, args CreateFrameArgs) (CreateF
 		if err != nil {
 			return CreateFrameResult{}, fmt.Errorf("color: %w", err)
 		}
-		reqBody["style"] = map[string]interface{}{
+		reqBody["style"] = map[string]any{
 			"fillColor": fillColor,
 		}
 	}
@@ -128,10 +128,10 @@ func frameDetails(frame Frame) GetFrameResult {
 
 // buildUpdateFrameBody assembles the request body for a frame update; an
 // empty map means no updatable field was supplied.
-func buildUpdateFrameBody(args UpdateFrameArgs) (map[string]interface{}, error) {
-	reqBody := make(map[string]interface{})
+func buildUpdateFrameBody(args UpdateFrameArgs) (map[string]any, error) {
+	reqBody := make(map[string]any)
 	if args.Title != nil {
-		reqBody["data"] = map[string]interface{}{
+		reqBody["data"] = map[string]any{
 			"title": *args.Title,
 		}
 	}
@@ -146,7 +146,7 @@ func buildUpdateFrameBody(args UpdateFrameArgs) (map[string]interface{}, error) 
 		if err != nil {
 			return nil, fmt.Errorf("color: %w", err)
 		}
-		reqBody["style"] = map[string]interface{}{
+		reqBody["style"] = map[string]any{
 			"fillColor": fillColor,
 		}
 	}
@@ -154,8 +154,8 @@ func buildUpdateFrameBody(args UpdateFrameArgs) (map[string]interface{}, error) 
 }
 
 // buildOptionalPointBody collects the position fields that were supplied.
-func buildOptionalPointBody(x, y *float64) map[string]interface{} {
-	position := make(map[string]interface{})
+func buildOptionalPointBody(x, y *float64) map[string]any {
+	position := make(map[string]any)
 	if x != nil {
 		position["x"] = *x
 	}
@@ -166,8 +166,8 @@ func buildOptionalPointBody(x, y *float64) map[string]interface{} {
 }
 
 // buildOptionalSizeBody collects the geometry fields that were supplied.
-func buildOptionalSizeBody(width, height *float64) map[string]interface{} {
-	geometry := make(map[string]interface{})
+func buildOptionalSizeBody(width, height *float64) map[string]any {
+	geometry := make(map[string]any)
 	if width != nil {
 		geometry["width"] = *width
 	}

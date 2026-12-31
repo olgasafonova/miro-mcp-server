@@ -21,8 +21,8 @@ type docServerSpec struct {
 	wantPath      string
 	status        int
 	rawBody       string
-	response      map[string]interface{}
-	captureBody   *map[string]interface{}
+	response      map[string]any
+	captureBody   *map[string]any
 	failOnRequest bool
 }
 
@@ -90,12 +90,12 @@ func docResponseBody(spec docServerSpec) []byte {
 // =============================================================================
 
 func TestCreateDocFormat_Success(t *testing.T) {
-	var gotBody map[string]interface{}
+	var gotBody map[string]any
 	client := newDocClient(t, docServerSpec{
 		wantMethod:  http.MethodPost,
 		wantPath:    "/boards/board123/docs",
 		status:      http.StatusCreated,
-		response:    map[string]interface{}{"id": "doc123"},
+		response:    map[string]any{"id": "doc123"},
 		captureBody: &gotBody,
 	})
 
@@ -121,7 +121,7 @@ func TestCreateDocFormat_Success(t *testing.T) {
 
 // assertDocCreateBody verifies the minimal create request body: markdown data
 // present, optional position and parent sections omitted.
-func assertDocCreateBody(t *testing.T, gotBody map[string]interface{}) {
+func assertDocCreateBody(t *testing.T, gotBody map[string]any) {
 	t.Helper()
 	data := bodySection(t, gotBody, "data")
 	if data["contentType"] != "markdown" {
@@ -139,9 +139,9 @@ func assertDocCreateBody(t *testing.T, gotBody map[string]interface{}) {
 }
 
 func TestCreateDocFormat_WithPositionAndParent(t *testing.T) {
-	var gotBody map[string]interface{}
+	var gotBody map[string]any
 	client := newDocClient(t, docServerSpec{
-		response:    map[string]interface{}{"id": "doc123"},
+		response:    map[string]any{"id": "doc123"},
 		captureBody: &gotBody,
 	})
 
@@ -168,9 +168,9 @@ func TestCreateDocFormat_WithPositionAndParent(t *testing.T) {
 }
 
 func TestCreateDocFormat_YOnlyStillSendsPosition(t *testing.T) {
-	var gotBody map[string]interface{}
+	var gotBody map[string]any
 	client := newDocClient(t, docServerSpec{
-		response:    map[string]interface{}{"id": "doc123"},
+		response:    map[string]any{"id": "doc123"},
 		captureBody: &gotBody,
 	})
 
@@ -290,14 +290,14 @@ func TestGetDocFormat_Success(t *testing.T) {
 	client := newDocClient(t, docServerSpec{
 		wantMethod: http.MethodGet,
 		wantPath:   "/boards/board123/docs/doc123",
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":         "doc123",
-			"data":       map[string]interface{}{"content": "# Heading"},
-			"position":   map[string]interface{}{"x": 10.0, "y": 20.0},
+			"data":       map[string]any{"content": "# Heading"},
+			"position":   map[string]any{"x": 10.0, "y": 20.0},
 			"createdAt":  "2026-01-01T00:00:00Z",
 			"modifiedAt": "2026-01-02T00:00:00Z",
-			"createdBy":  map[string]interface{}{"id": "user1"},
-			"modifiedBy": map[string]interface{}{"id": "user2"},
+			"createdBy":  map[string]any{"id": "user1"},
+			"modifiedBy": map[string]any{"id": "user2"},
 		},
 	})
 
@@ -382,15 +382,15 @@ func docUpdateServer(t *testing.T, currentContent string) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet:
-			writeDocResponse(w, docServerSpec{response: map[string]interface{}{
+			writeDocResponse(w, docServerSpec{response: map[string]any{
 				"id":       "doc123",
-				"data":     map[string]interface{}{"content": currentContent},
-				"position": map[string]interface{}{"x": 10.0, "y": 20.0},
+				"data":     map[string]any{"content": currentContent},
+				"position": map[string]any{"x": 10.0, "y": 20.0},
 			}})
 		case r.Method == http.MethodDelete:
 			w.WriteHeader(http.StatusNoContent)
 		case r.Method == http.MethodPost:
-			writeDocResponse(w, docServerSpec{response: map[string]interface{}{"id": "doc456"}})
+			writeDocResponse(w, docServerSpec{response: map[string]any{"id": "doc456"}})
 		default:
 			t.Errorf("unexpected method %s", r.Method)
 		}
@@ -496,9 +496,9 @@ func TestUpdateDocFormat_StepFailures(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.Method {
 				case http.MethodGet:
-					writeDocResponse(w, docServerSpec{response: map[string]interface{}{
+					writeDocResponse(w, docServerSpec{response: map[string]any{
 						"id":   "doc123",
-						"data": map[string]interface{}{"content": "old"},
+						"data": map[string]any{"content": "old"},
 					}})
 				case http.MethodDelete:
 					tt.onDelete(w)

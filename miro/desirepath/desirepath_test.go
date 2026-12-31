@@ -424,7 +424,7 @@ func TestLoggerRingBuffer(t *testing.T) {
 	l := NewLogger(Config{Enabled: true, MaxEvents: 3}, testSlogger())
 
 	// Write 5 events; only last 3 should survive
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		l.Log(Event{
 			Tool:         "tool",
 			Parameter:    "p",

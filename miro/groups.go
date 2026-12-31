@@ -12,9 +12,9 @@ import (
 // =============================================================================
 
 // groupItemsBody builds the request body shared by group create and update.
-func groupItemsBody(itemIDs []string) map[string]interface{} {
-	return map[string]interface{}{
-		"data": map[string]interface{}{
+func groupItemsBody(itemIDs []string) map[string]any {
+	return map[string]any{
+		"data": map[string]any{
 			"items": itemIDs,
 		},
 	}

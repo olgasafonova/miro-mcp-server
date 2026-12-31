@@ -79,7 +79,7 @@ func BenchmarkCache_InvalidatePrefix(b *testing.B) {
 	cache := NewCache(DefaultCacheConfig())
 
 	// Pre-populate with keys that match the prefix
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		cache.Set("items:board1:type"+string(rune('0'+i%10)), "value", time.Minute)
 	}
 
@@ -87,7 +87,7 @@ func BenchmarkCache_InvalidatePrefix(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		cache.InvalidatePrefix("items:board1")
 		// Re-populate for next iteration
-		for j := 0; j < 100; j++ {
+		for j := range 100 {
 			cache.Set("items:board1:type"+string(rune('0'+j%10)), "value", time.Minute)
 		}
 	}

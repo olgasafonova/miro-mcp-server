@@ -20,8 +20,8 @@ type appCardServerSpec struct {
 	wantMethod string
 	wantPath   string
 	status     int
-	response   map[string]interface{}
-	verifyBody func(t *testing.T, req map[string]interface{})
+	response   map[string]any
+	verifyBody func(t *testing.T, req map[string]any)
 }
 
 // newAppCardClient starts a fake Miro API described by spec and returns a
@@ -63,7 +63,7 @@ func (spec appCardServerSpec) runBodyVerifier(t *testing.T, r *http.Request) {
 	if spec.verifyBody == nil {
 		return
 	}
-	var req map[string]interface{}
+	var req map[string]any
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		t.Errorf("failed to decode request: %v", err)
 		return
@@ -72,9 +72,9 @@ func (spec appCardServerSpec) runBodyVerifier(t *testing.T, r *http.Request) {
 }
 
 // bodySection returns req[key] as an object, failing the test when absent.
-func bodySection(t *testing.T, req map[string]interface{}, key string) map[string]interface{} {
+func bodySection(t *testing.T, req map[string]any, key string) map[string]any {
 	t.Helper()
-	section, ok := req[key].(map[string]interface{})
+	section, ok := req[key].(map[string]any)
 	if !ok {
 		t.Fatalf("%s not included in request", key)
 	}
@@ -82,9 +82,9 @@ func bodySection(t *testing.T, req map[string]interface{}, key string) map[strin
 }
 
 // bodyFields returns req["data"]["fields"] as a list, failing the test when absent.
-func bodyFields(t *testing.T, req map[string]interface{}) []interface{} {
+func bodyFields(t *testing.T, req map[string]any) []any {
 	t.Helper()
-	fields, ok := bodySection(t, req, "data")["fields"].([]interface{})
+	fields, ok := bodySection(t, req, "data")["fields"].([]any)
 	if !ok {
 		t.Fatal("fields not included in request")
 	}
@@ -114,10 +114,10 @@ func assertGeometryWidth(t *testing.T, geo *Geometry, wantWidth float64) {
 }
 
 // appCardCreatedResponse builds a minimal created-card payload with the given title.
-func appCardCreatedResponse(title string) map[string]interface{} {
-	return map[string]interface{}{
+func appCardCreatedResponse(title string) map[string]any {
+	return map[string]any{
 		"id":   "appcard123",
-		"data": map[string]interface{}{"title": title},
+		"data": map[string]any{"title": title},
 	}
 }
 
@@ -130,15 +130,15 @@ func TestCreateAppCard_Success(t *testing.T) {
 		wantMethod: http.MethodPost,
 		wantPath:   "/boards/board123/app_cards",
 		status:     http.StatusCreated,
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			data := bodySection(t, req, "data")
 			if data["title"] != "Test App Card" {
 				t.Errorf("title = %v, want Test App Card", data["title"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id": "appcard123",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":       "Test App Card",
 				"description": "Test description",
 				"status":      "connected",
@@ -170,7 +170,7 @@ func TestCreateAppCard_Success(t *testing.T) {
 func TestCreateAppCard_WithFields(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
 		status: http.StatusCreated,
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			if fields := bodyFields(t, req); len(fields) != 2 {
 				t.Errorf("expected 2 fields, got %d", len(fields))
 			}
@@ -202,25 +202,25 @@ func TestCreateAppCard_OptionalSections(t *testing.T) {
 		name    string
 		args    CreateAppCardArgs
 		section string
-		want    map[string]interface{}
+		want    map[string]any
 	}{
 		{
 			name:    "with position",
 			args:    CreateAppCardArgs{BoardID: "board123", Title: "Positioned Card", X: 100, Y: 200},
 			section: "position",
-			want:    map[string]interface{}{"x": float64(100), "y": float64(200)},
+			want:    map[string]any{"x": float64(100), "y": float64(200)},
 		},
 		{
 			name:    "with geometry",
 			args:    CreateAppCardArgs{BoardID: "board123", Title: "Wide Card", Width: 400},
 			section: "geometry",
-			want:    map[string]interface{}{"width": float64(400)},
+			want:    map[string]any{"width": float64(400)},
 		},
 		{
 			name:    "with parent",
 			args:    CreateAppCardArgs{BoardID: "board123", Title: "Card in Frame", ParentID: "frame123"},
 			section: "parent",
-			want:    map[string]interface{}{"id": "frame123"},
+			want:    map[string]any{"id": "frame123"},
 		},
 	}
 
@@ -228,7 +228,7 @@ func TestCreateAppCard_OptionalSections(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			client := newAppCardClient(t, appCardServerSpec{
 				status: http.StatusCreated,
-				verifyBody: func(t *testing.T, req map[string]interface{}) {
+				verifyBody: func(t *testing.T, req map[string]any) {
 					section := bodySection(t, req, tt.section)
 					for key, want := range tt.want {
 						if section[key] != want {
@@ -305,23 +305,23 @@ func TestGetAppCard_Success(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
 		wantMethod: http.MethodGet,
 		wantPath:   "/boards/board123/app_cards/appcard456",
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id": "appcard456",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":       "Integration Status",
 				"description": "Shows API connection status",
 				"status":      "connected",
-				"fields": []map[string]interface{}{
+				"fields": []map[string]any{
 					{"value": "Active", "fillColor": "#00FF00"},
 					{"value": "Last sync: 1h ago", "textColor": "#888888"},
 				},
 			},
-			"position": map[string]interface{}{
+			"position": map[string]any{
 				"x":      100.0,
 				"y":      200.0,
 				"origin": "center",
 			},
-			"geometry": map[string]interface{}{
+			"geometry": map[string]any{
 				"width":  320.0,
 				"height": 240.0,
 			},
@@ -361,7 +361,7 @@ func TestUpdateAppCard_Success(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
 		wantMethod: http.MethodPatch,
 		wantPath:   "/boards/board123/app_cards/appcard456",
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			data := bodySection(t, req, "data")
 			if data["title"] != "Updated Title" {
 				t.Errorf("title = %v, want Updated Title", data["title"])
@@ -370,9 +370,9 @@ func TestUpdateAppCard_Success(t *testing.T) {
 				t.Errorf("status = %v, want disconnected", data["status"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id": "appcard456",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"title":  "Updated Title",
 				"status": "disconnected",
 			},
@@ -402,7 +402,7 @@ func TestUpdateAppCard_Success(t *testing.T) {
 
 func TestUpdateAppCard_WithPosition(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			pos := bodySection(t, req, "position")
 			if pos["x"] != float64(500) {
 				t.Errorf("x = %v, want 500", pos["x"])
@@ -411,9 +411,9 @@ func TestUpdateAppCard_WithPosition(t *testing.T) {
 				t.Errorf("y = %v, want 600", pos["y"])
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "appcard456",
-			"data": map[string]interface{}{"title": "Moved Card"},
+			"data": map[string]any{"title": "Moved Card"},
 		},
 	})
 
@@ -433,14 +433,14 @@ func TestUpdateAppCard_WithPosition(t *testing.T) {
 
 func TestUpdateAppCard_WithFields(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			if fields := bodyFields(t, req); len(fields) != 1 {
 				t.Errorf("expected 1 field, got %d", len(fields))
 			}
 		},
-		response: map[string]interface{}{
+		response: map[string]any{
 			"id":   "appcard456",
-			"data": map[string]interface{}{"title": "Card with Updated Fields"},
+			"data": map[string]any{"title": "Card with Updated Fields"},
 		},
 	})
 
@@ -523,7 +523,7 @@ func TestDeleteAppCard_KeepsCacheWhenNothingDeleted(t *testing.T) {
 	t.Run("api error", func(t *testing.T) {
 		client := newAppCardClient(t, appCardServerSpec{
 			status:   http.StatusNotFound,
-			response: map[string]interface{}{"status": 404, "message": "App card not found"},
+			response: map[string]any{"status": 404, "message": "App card not found"},
 		})
 		client.cache.Set(listKey, "list", time.Minute)
 
@@ -553,7 +553,7 @@ func TestDeleteAppCard_KeepsCacheWhenNothingDeleted(t *testing.T) {
 func TestDeleteAppCard_APIError(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
 		status: http.StatusNotFound,
-		response: map[string]interface{}{
+		response: map[string]any{
 			"status":  404,
 			"message": "App card not found",
 		},
@@ -579,12 +579,12 @@ func TestDeleteAppCard_APIError(t *testing.T) {
 func TestAppCardField_AllFieldOptions(t *testing.T) {
 	client := newAppCardClient(t, appCardServerSpec{
 		status: http.StatusCreated,
-		verifyBody: func(t *testing.T, req map[string]interface{}) {
+		verifyBody: func(t *testing.T, req map[string]any) {
 			fields := bodyFields(t, req)
 			if len(fields) != 1 {
 				t.Fatalf("expected 1 field, got %d", len(fields))
 			}
-			field, ok := fields[0].(map[string]interface{})
+			field, ok := fields[0].(map[string]any)
 			if !ok {
 				t.Fatalf("field is not an object: %v", fields[0])
 			}
@@ -614,7 +614,7 @@ func TestAppCardField_AllFieldOptions(t *testing.T) {
 
 // assertFieldAttributes verifies every attribute of the full app card field
 // used by TestAppCardField_AllFieldOptions.
-func assertFieldAttributes(t *testing.T, field map[string]interface{}) {
+func assertFieldAttributes(t *testing.T, field map[string]any) {
 	t.Helper()
 	want := map[string]string{
 		"value":     "Status OK",

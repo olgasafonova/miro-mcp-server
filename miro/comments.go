@@ -131,8 +131,8 @@ func validateCreateCommentArgs(args CreateCommentArgs) error {
 
 // buildCreateCommentBody assembles the create request body; itemId is only
 // sent when the thread attaches to an item.
-func buildCreateCommentBody(args CreateCommentArgs) map[string]interface{} {
-	reqBody := map[string]interface{}{"content": args.Content}
+func buildCreateCommentBody(args CreateCommentArgs) map[string]any {
+	reqBody := map[string]any{"content": args.Content}
 	if args.ItemID != "" {
 		reqBody["itemId"] = args.ItemID
 	}
@@ -271,7 +271,7 @@ func (c *Client) ReplyComment(ctx context.Context, args ReplyCommentArgs) (Reply
 	}
 
 	path := fmt.Sprintf("/boards/%s/comments/%s/messages", args.BoardID, args.CommentID)
-	respBody, err := c.requestExperimental(ctx, http.MethodPost, path, map[string]interface{}{
+	respBody, err := c.requestExperimental(ctx, http.MethodPost, path, map[string]any{
 		"content": args.Content,
 	})
 	if err != nil {
@@ -303,7 +303,7 @@ func (c *Client) ResolveComment(ctx context.Context, args ResolveCommentArgs) (R
 	}
 
 	path := fmt.Sprintf("/boards/%s/comments/%s", args.BoardID, args.CommentID)
-	respBody, err := c.requestExperimental(ctx, http.MethodPatch, path, map[string]interface{}{
+	respBody, err := c.requestExperimental(ctx, http.MethodPatch, path, map[string]any{
 		"resolved": resolved,
 	})
 	if err != nil {

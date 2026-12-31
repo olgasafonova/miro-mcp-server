@@ -61,7 +61,7 @@ func newCodeWidgetErrorServer(t *testing.T, status int) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
-		json.NewEncoder(w).Encode(map[string]interface{}{"message": "boom"})
+		json.NewEncoder(w).Encode(map[string]any{"message": "boom"})
 	}))
 }
 
@@ -172,7 +172,7 @@ func TestListCodeWidgets_ForwardsCursor(t *testing.T) {
 			t.Errorf("cursor = %q, want 'page-2'", got)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"data": []map[string]interface{}{}})
+		json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{}})
 	}))
 	defer server.Close()
 
@@ -372,16 +372,16 @@ func TestBuildCodeWidgetGeometry(t *testing.T) {
 		name   string
 		width  *float64
 		height *float64
-		want   map[string]interface{}
+		want   map[string]any
 	}{
 		{name: "neither_is_nil", want: nil},
-		{name: "width_only", width: &width, want: map[string]interface{}{"width": width}},
-		{name: "height_only", height: &height, want: map[string]interface{}{"height": height}},
+		{name: "width_only", width: &width, want: map[string]any{"width": width}},
+		{name: "height_only", height: &height, want: map[string]any{"height": height}},
 		{
 			name:   "both",
 			width:  &width,
 			height: &height,
-			want:   map[string]interface{}{"width": width, "height": height},
+			want:   map[string]any{"width": width, "height": height},
 		},
 	}
 
@@ -408,16 +408,16 @@ func TestBuildCodeWidgetData(t *testing.T) {
 		lang    string
 		title   string
 		lineNum *bool
-		want    map[string]interface{}
+		want    map[string]any
 	}{
 		{name: "all_empty_is_nil", want: nil},
-		{name: "code_only", code: "x = 1", want: map[string]interface{}{"code": "x = 1"}},
-		{name: "language_only", lang: "go", want: map[string]interface{}{"language": "go"}},
-		{name: "title_only", title: "Snippet", want: map[string]interface{}{"title": "Snippet"}},
+		{name: "code_only", code: "x = 1", want: map[string]any{"code": "x = 1"}},
+		{name: "language_only", lang: "go", want: map[string]any{"language": "go"}},
+		{name: "title_only", title: "Snippet", want: map[string]any{"title": "Snippet"}},
 		{
 			name:    "false_line_numbers_still_sent",
 			lineNum: &lineNumbersOff,
-			want:    map[string]interface{}{"lineNumbersVisible": false},
+			want:    map[string]any{"lineNumbersVisible": false},
 		},
 	}
 

@@ -11,9 +11,9 @@ import (
 // boardListPayload mirrors the shape GET /v2/boards actually returns, verified
 // live against api.miro.com on 13-08-2026. Every field asserted below is
 // present on the listing itself, so none of them needs a follow-up request.
-func boardListPayload() map[string]interface{} {
-	return map[string]interface{}{
-		"data": []map[string]interface{}{
+func boardListPayload() map[string]any {
+	return map[string]any{
+		"data": []map[string]any{
 			{
 				"id":          "uXjVHORa7hA=",
 				"name":        "Test Board",
@@ -21,8 +21,8 @@ func boardListPayload() map[string]interface{} {
 				"viewLink":    "https://miro.com/app/board/uXjVHORa7hA=",
 				"createdAt":   "2026-08-07T13:21:44Z",
 				"modifiedAt":  "2026-08-10T12:37:32Z",
-				"owner":       map[string]interface{}{"id": "3458764516184293817", "name": "Olga Safonova", "type": "user"},
-				"team":        map[string]interface{}{"id": "3458764653228607818", "name": "Dev team", "type": "team"},
+				"owner":       map[string]any{"id": "3458764516184293817", "name": "Olga Safonova", "type": "user"},
+				"team":        map[string]any{"id": "3458764653228607818", "name": "Dev team", "type": "team"},
 			},
 			{
 				// Minimal board: owner/team/timestamps absent. These must stay
@@ -140,7 +140,7 @@ func assertBareBoardOmittedKeys(t *testing.T, bare BoardSummary) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	var wire map[string]interface{}
+	var wire map[string]any
 	if err := json.Unmarshal(encoded, &wire); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}

@@ -14,7 +14,7 @@ import (
 // =============================================================================
 
 // seCheckEq verifies a single value against its expected value.
-func seCheckEq(t *testing.T, name string, got, want interface{}) {
+func seCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -92,7 +92,7 @@ func TestCreateShapeExperimentalArgs_ToCoreBody(t *testing.T) {
 
 // seCaptureServer returns a server that checks for POST, captures the request
 // body into gotBody, and responds with the given item id.
-func seCaptureServer(t *testing.T, id string, gotBody *map[string]interface{}) *httptest.Server {
+func seCaptureServer(t *testing.T, id string, gotBody *map[string]any) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -103,7 +103,7 @@ func seCaptureServer(t *testing.T, id string, gotBody *map[string]interface{}) *
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"id": id})
+		json.NewEncoder(w).Encode(map[string]any{"id": id})
 	}))
 }
 
@@ -117,9 +117,9 @@ func seCheckStencilResult(t *testing.T, gotID, wantID, message string) {
 }
 
 // seBlock extracts a nested block such as data or style from a captured request body.
-func seBlock(t *testing.T, body map[string]interface{}, key string) map[string]interface{} {
+func seBlock(t *testing.T, body map[string]any, key string) map[string]any {
 	t.Helper()
-	m, ok := body[key].(map[string]interface{})
+	m, ok := body[key].(map[string]any)
 	if !ok {
 		t.Fatalf("missing %s block in request", key)
 	}
@@ -127,7 +127,7 @@ func seBlock(t *testing.T, body map[string]interface{}, key string) map[string]i
 }
 
 func TestCreateShapeExperimental_Success(t *testing.T) {
-	var gotBody map[string]interface{}
+	var gotBody map[string]any
 	server := seCaptureServer(t, "shape123", &gotBody)
 	defer server.Close()
 
@@ -215,7 +215,7 @@ func TestCreateShapeExperimental_Errors(t *testing.T) {
 }
 
 func TestCreateFlowchartShape_DelegatesToExperimental(t *testing.T) {
-	var gotBody map[string]interface{}
+	var gotBody map[string]any
 	server := seCaptureServer(t, "flow123", &gotBody)
 	defer server.Close()
 

@@ -33,7 +33,7 @@ func newRetrySequenceClient(t *testing.T, statuses []int, repeatLast bool, attem
 		if idx >= len(statuses) {
 			if !repeatLast {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(map[string]interface{}{"data": []map[string]interface{}{}})
+				json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{}})
 				return
 			}
 			idx = len(statuses) - 1
@@ -42,7 +42,7 @@ func newRetrySequenceClient(t *testing.T, statuses []int, repeatLast bool, attem
 			w.Header().Set("Retry-After", "0") // Use 0 for faster tests
 		}
 		w.WriteHeader(statuses[idx])
-		json.NewEncoder(w).Encode(map[string]interface{}{"message": "upstream error"})
+		json.NewEncoder(w).Encode(map[string]any{"message": "upstream error"})
 	})
 }
 
@@ -53,7 +53,7 @@ func newStatusCountingClient(t *testing.T, status int, requestCount *int) *Clien
 	return newResilienceClient(t, func(w http.ResponseWriter, r *http.Request) {
 		*requestCount++
 		w.WriteHeader(status)
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status":  status,
 			"message": http.StatusText(status),
 		})
@@ -261,7 +261,7 @@ func TestRequest_ServerError500_TripsCircuitBreaker(t *testing.T) {
 	client := newStatusCountingClient(t, http.StatusInternalServerError, &requestCount)
 
 	// Make several requests to trigger circuit breaker
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		_, err := client.GetBoard(context.Background(), GetBoardArgs{BoardID: "board123"})
 		if err == nil {
 			t.Error("expected error for 500 response")
@@ -280,7 +280,7 @@ func TestRequest_ClientError4xx_DoesNotTripCircuitBreaker(t *testing.T) {
 	client := newStatusCountingClient(t, http.StatusNotFound, &requestCount)
 
 	// Make requests - circuit breaker should NOT trip for 4xx
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		_, _ = client.GetBoard(context.Background(), GetBoardArgs{BoardID: "board123"})
 	}
 

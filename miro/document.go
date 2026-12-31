@@ -118,10 +118,10 @@ func documentDetails(resp documentItemResponse) GetDocumentResult {
 }
 
 // buildUpdateDocumentBody assembles the PATCH body for a document update.
-func buildUpdateDocumentBody(args UpdateDocumentArgs) map[string]interface{} {
-	reqBody := make(map[string]interface{})
+func buildUpdateDocumentBody(args UpdateDocumentArgs) map[string]any {
+	reqBody := make(map[string]any)
 
-	data := make(map[string]interface{})
+	data := make(map[string]any)
 	if args.Title != nil {
 		data["title"] = *args.Title
 	}
@@ -136,7 +136,7 @@ func buildUpdateDocumentBody(args UpdateDocumentArgs) map[string]interface{} {
 		reqBody["position"] = pos
 	}
 	if args.Width != nil {
-		reqBody["geometry"] = map[string]interface{}{"width": *args.Width}
+		reqBody["geometry"] = map[string]any{"width": *args.Width}
 	}
 	applyParentField(reqBody, args.ParentID)
 	return reqBody

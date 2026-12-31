@@ -65,7 +65,7 @@ func TestMCPToolExecution_Success(t *testing.T) {
 		// Call the tool via MCP protocol
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name: "miro_list_boards",
-			Arguments: map[string]interface{}{
+			Arguments: map[string]any{
 				"limit": float64(10),
 			},
 		})
@@ -96,7 +96,7 @@ func TestMCPToolExecution_Error(t *testing.T) {
 		// Call the tool via MCP protocol - should fail
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name: "miro_get_board",
-			Arguments: map[string]interface{}{
+			Arguments: map[string]any{
 				"board_id": "nonexistent",
 			},
 		})
@@ -130,7 +130,7 @@ func TestMCPToolExecution_WithAuditLogging(t *testing.T) {
 		// Call tool via MCP
 		_, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name: "miro_create_sticky",
-			Arguments: map[string]interface{}{
+			Arguments: map[string]any{
 				"board_id": "board123",
 				"content":  "Test sticky",
 			},
@@ -189,7 +189,7 @@ func TestNormalizeArgs_URLInBoardID(t *testing.T) {
 		// Send a full URL in board_id - should be normalized to just the ID
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name: "miro_get_board",
-			Arguments: map[string]interface{}{
+			Arguments: map[string]any{
 				"board_id": "https://miro.com/app/board/uXjVN123=/",
 			},
 		})

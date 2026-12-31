@@ -43,10 +43,7 @@ func buildStickyGridItems(args CreateStickyGridArgs, columns int, spacing float6
 
 // batchEnd returns the exclusive end index for a batch starting at i.
 func batchEnd(i, batchSize, total int) int {
-	end := i + batchSize
-	if end > total {
-		end = total
-	}
+	end := min(i+batchSize, total)
 	return end
 }
 

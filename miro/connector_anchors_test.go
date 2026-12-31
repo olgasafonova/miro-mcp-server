@@ -11,22 +11,22 @@ import (
 
 // captureConnectorBody starts a server that records the decoded request body
 // and answers with a minimal connector.
-func captureConnectorBody(t *testing.T) (*Client, *map[string]interface{}) {
+func captureConnectorBody(t *testing.T) (*Client, *map[string]any) {
 	t.Helper()
-	body := map[string]interface{}{}
+	body := map[string]any{}
 	client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Errorf("decode request body: %v", err)
 		}
-		writeJSON(w, map[string]interface{}{"id": "conn1"})
+		writeJSON(w, map[string]any{"id": "conn1"})
 	})
 	return client, &body
 }
 
 // checkEndpoint compares one endpoint object of a captured request body.
-func checkEndpoint(t *testing.T, body map[string]interface{}, key string, want map[string]interface{}) {
+func checkEndpoint(t *testing.T, body map[string]any, key string, want map[string]any) {
 	t.Helper()
-	got, _ := body[key].(map[string]interface{})
+	got, _ := body[key].(map[string]any)
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("%s = %v, want %v", key, got, want)
 	}
@@ -36,19 +36,19 @@ func TestCreateConnector_Anchors(t *testing.T) {
 	tests := []struct {
 		name      string
 		anchors   ConnectorAnchorArgs
-		wantStart map[string]interface{}
-		wantEnd   map[string]interface{}
+		wantStart map[string]any
+		wantEnd   map[string]any
 	}{
 		{
 			name:      "no anchors sends ids only",
-			wantStart: map[string]interface{}{"id": "a"},
-			wantEnd:   map[string]interface{}{"id": "b"},
+			wantStart: map[string]any{"id": "a"},
+			wantEnd:   map[string]any{"id": "b"},
 		},
 		{
 			name:      "side on each end",
 			anchors:   ConnectorAnchorArgs{StartSnapTo: "right", EndSnapTo: "LEFT"},
-			wantStart: map[string]interface{}{"id": "a", "snapTo": "right"},
-			wantEnd:   map[string]interface{}{"id": "b", "snapTo": "left"},
+			wantStart: map[string]any{"id": "a", "snapTo": "right"},
+			wantEnd:   map[string]any{"id": "b", "snapTo": "left"},
 		},
 		{
 			name: "percentage position on start, side on end",
@@ -56,14 +56,14 @@ func TestCreateConnector_Anchors(t *testing.T) {
 				StartPosition: &ConnectorAnchor{X: "50%", Y: "0%"},
 				EndSnapTo:     "bottom",
 			},
-			wantStart: map[string]interface{}{"id": "a", "position": map[string]interface{}{"x": "50%", "y": "0%"}},
-			wantEnd:   map[string]interface{}{"id": "b", "snapTo": "bottom"},
+			wantStart: map[string]any{"id": "a", "position": map[string]any{"x": "50%", "y": "0%"}},
+			wantEnd:   map[string]any{"id": "b", "snapTo": "bottom"},
 		},
 		{
 			name:      "bare numbers read as percentages",
 			anchors:   ConnectorAnchorArgs{EndPosition: &ConnectorAnchor{X: "12.5", Y: " 100 % "}},
-			wantStart: map[string]interface{}{"id": "a"},
-			wantEnd:   map[string]interface{}{"id": "b", "position": map[string]interface{}{"x": "12.5%", "y": "100%"}},
+			wantStart: map[string]any{"id": "a"},
+			wantEnd:   map[string]any{"id": "b", "position": map[string]any{"x": "12.5%", "y": "100%"}},
 		},
 	}
 	for _, tt := range tests {
@@ -123,21 +123,21 @@ func TestUpdateConnector_AnchorsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	checkEndpoint(t, *body, "endItem", map[string]interface{}{"position": map[string]interface{}{"x": "100%", "y": "50%"}})
+	checkEndpoint(t, *body, "endItem", map[string]any{"position": map[string]any{"x": "100%", "y": "50%"}})
 	if _, sent := (*body)["startItem"]; sent {
 		t.Error("startItem sent although the caller left the start end alone")
 	}
 }
 
 func TestConnectorReads_ReturnAnchors(t *testing.T) {
-	connector := map[string]interface{}{
+	connector := map[string]any{
 		"id":        "conn1",
-		"startItem": map[string]interface{}{"id": "a", "position": map[string]interface{}{"x": "100%", "y": "50%"}},
-		"endItem":   map[string]interface{}{"id": "b"},
+		"startItem": map[string]any{"id": "a", "position": map[string]any{"x": "100%", "y": "50%"}},
+		"endItem":   map[string]any{"id": "b"},
 	}
 	client := newConnectorTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/connectors") {
-			writeJSON(w, map[string]interface{}{"data": []interface{}{connector}})
+			writeJSON(w, map[string]any{"data": []any{connector}})
 			return
 		}
 		writeJSON(w, connector)

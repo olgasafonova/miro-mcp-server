@@ -81,7 +81,7 @@ func allowedDirsFromEnv(envVar string) []string {
 		return nil
 	}
 	var out []string
-	for _, entry := range strings.Split(raw, ",") {
+	for entry := range strings.SplitSeq(raw, ",") {
 		if resolved, ok := resolveAllowedDir(entry); ok {
 			out = append(out, resolved)
 		}
@@ -411,19 +411,19 @@ func writeMultipartBody(dst io.Writer, file io.Reader, filename string, opts upl
 // buildUploadDataJSON serializes the optional title/position/parent fields into
 // the JSON payload Miro expects in the multipart "data" field.
 func buildUploadDataJSON(opts uploadFormOpts) ([]byte, error) {
-	dataJSON := map[string]interface{}{}
+	dataJSON := map[string]any{}
 	if opts.title != "" {
 		dataJSON["title"] = opts.title
 	}
 	if opts.x != 0 || opts.y != 0 {
-		dataJSON["position"] = map[string]interface{}{
+		dataJSON["position"] = map[string]any{
 			"x":      opts.x,
 			"y":      opts.y,
 			"origin": "center",
 		}
 	}
 	if opts.parentID != "" {
-		dataJSON["parent"] = map[string]interface{}{"id": opts.parentID}
+		dataJSON["parent"] = map[string]any{"id": opts.parentID}
 	}
 	dataBytes, err := json.Marshal(dataJSON)
 	if err != nil {

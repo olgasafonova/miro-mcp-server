@@ -25,7 +25,7 @@ func tblCheckRequest(t *testing.T, r *http.Request, method, wantPath string) {
 }
 
 // tblCheckEq verifies a single result field against its expected value.
-func tblCheckEq(t *testing.T, name string, got, want interface{}) {
+func tblCheckEq(t *testing.T, name string, got, want any) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
@@ -33,7 +33,7 @@ func tblCheckEq(t *testing.T, name string, got, want interface{}) {
 }
 
 // tblServeJSON writes a JSON response.
-func tblServeJSON(w http.ResponseWriter, v interface{}) {
+func tblServeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
 }
@@ -54,17 +54,17 @@ func TestListTables_Success(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tblCheckRequest(t, r, http.MethodGet, "/boards/board123/data_table_formats")
 
-		tblServeJSON(w, map[string]interface{}{
-			"data": []map[string]interface{}{
+		tblServeJSON(w, map[string]any{
+			"data": []map[string]any{
 				{
 					"id":         "table123",
 					"type":       "data_table_format",
-					"position":   map[string]interface{}{"x": 10.5, "y": 20.5},
-					"geometry":   map[string]interface{}{"width": 300.0, "height": 200.0},
+					"position":   map[string]any{"x": 10.5, "y": 20.5},
+					"geometry":   map[string]any{"width": 300.0, "height": 200.0},
 					"createdAt":  "2026-01-01T00:00:00Z",
 					"modifiedAt": "2026-01-02T00:00:00Z",
-					"createdBy":  map[string]interface{}{"id": "user1"},
-					"modifiedBy": map[string]interface{}{"id": "user2"},
+					"createdBy":  map[string]any{"id": "user1"},
+					"modifiedBy": map[string]any{"id": "user2"},
 				},
 			},
 			"total":  1,
@@ -101,7 +101,7 @@ func TestListTables_Success(t *testing.T) {
 
 func TestListTables_Empty(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		tblServeJSON(w, map[string]interface{}{"data": []map[string]interface{}{}, "total": 0})
+		tblServeJSON(w, map[string]any{"data": []map[string]any{}, "total": 0})
 	}))
 	defer server.Close()
 
@@ -133,7 +133,7 @@ func TestListTables_LimitClamping(t *testing.T) {
 			var gotLimit string
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				gotLimit = r.URL.Query().Get("limit")
-				tblServeJSON(w, map[string]interface{}{"data": []map[string]interface{}{}})
+				tblServeJSON(w, map[string]any{"data": []map[string]any{}})
 			}))
 			defer server.Close()
 
@@ -155,7 +155,7 @@ func TestListTables_Cursor(t *testing.T) {
 	var gotCursor string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotCursor = r.URL.Query().Get("cursor")
-		tblServeJSON(w, map[string]interface{}{"data": []map[string]interface{}{}})
+		tblServeJSON(w, map[string]any{"data": []map[string]any{}})
 	}))
 	defer server.Close()
 
@@ -240,16 +240,16 @@ func TestGetTable_Success(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tblCheckRequest(t, r, http.MethodGet, "/boards/board123/data_table_formats/table123")
 
-		tblServeJSON(w, map[string]interface{}{
+		tblServeJSON(w, map[string]any{
 			"id":         "table123",
 			"type":       "data_table_format",
-			"position":   map[string]interface{}{"x": 1.0, "y": 2.0},
-			"geometry":   map[string]interface{}{"width": 100.0, "height": 50.0},
-			"parent":     map[string]interface{}{"id": "frame999"},
+			"position":   map[string]any{"x": 1.0, "y": 2.0},
+			"geometry":   map[string]any{"width": 100.0, "height": 50.0},
+			"parent":     map[string]any{"id": "frame999"},
 			"createdAt":  "2026-01-01T00:00:00Z",
 			"modifiedAt": "2026-01-02T00:00:00Z",
-			"createdBy":  map[string]interface{}{"id": "user1"},
-			"modifiedBy": map[string]interface{}{"id": "user2"},
+			"createdBy":  map[string]any{"id": "user1"},
+			"modifiedBy": map[string]any{"id": "user2"},
 		})
 	}))
 	defer server.Close()
@@ -277,7 +277,7 @@ func TestGetTable_Success(t *testing.T) {
 
 func TestGetTable_NoParent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		tblServeJSON(w, map[string]interface{}{
+		tblServeJSON(w, map[string]any{
 			"id":   "table123",
 			"type": "data_table_format",
 		})

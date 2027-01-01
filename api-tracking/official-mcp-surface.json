@@ -1,6 +1,6 @@
 {
   "comment": "Tool names the OFFICIAL hosted Miro MCP server (mcp.miro.com) registers, enumerated via an authenticated claude.ai connector session. The README's Official-vs-Community comparison cites len(tools). Re-enumerate monthly or on Miro announcements (bead 6kn); this needs an interactive authenticated session, so it stays manual \u2014 CI cannot do it. Diff against this file and update both it and README on drift.",
-  "enumerated": "2026-12-29",
+  "enumerated": "2027-01-01",
   "count": 48,
   "history": [
     {
@@ -42,6 +42,13 @@
       "note": "42 -> 48. Removed: board_search_boards (content_search finds boards). New in any pass: blog_post_create, blog_post_list, blog_post_update, import-claude-board-from-url. Listed again after being recorded as removed on 18-09: board_show, import-claude-design-from-url, record_ui_feedback. In the 11 schemas read (all seven additions plus board_create, content_search, space_list, user_who_am_i) is_repository is gone and invocation_source remains.",
       "channel": "claude.ai Miro connector, as loaded by a Claude Code session, personal Miro account (team 'Dev team')",
       "caveat": "Different channel from 18-09 and 07-11, which used a direct Claude Code client against mcp.miro.com. This closes the 18-09 question for thirteen of its sixteen removals: board_list_items, context_*, diagram_*, doc_* and layout_* are absent here too, so they are really gone. The other three may never have left claude.ai: the two channels can list different tools, and only one was read per pass. Next pass: read both on the same day."
+    },
+    {
+      "date": "2027-01-01",
+      "count": 48,
+      "note": "Same 48 names as 29-12-2026. Tool descriptions and the canvas format guide (steps design and edit, diagramming skill) were read too: diagrams, docs, tables, prototypes, code widgets, connectors and groups are all written through canvas_*_from_svg, so the README no longer counts a removed tool name as a missing feature. No tool now carries is_repository.",
+      "channel": "claude.ai Miro connector, as loaded by a Claude Code session",
+      "caveat": "Only this channel was read. The direct Claude Code client against mcp.miro.com was not, so the same-day comparison asked for on 29-12 is still open. The format guide was read, not tried on a live board."
     }
   ],
   "tools": [
